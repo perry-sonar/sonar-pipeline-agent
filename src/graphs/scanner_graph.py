@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic_graph import BaseNode, End, Graph, GraphRunContext
 
 from ..agents.scanner import analyze_repository
+from ..models.config import AgentConfig
 from ..models.repository import RepositoryContext, RepositoryInfo
 
 
@@ -19,6 +20,7 @@ class ScannerState:
     cloned_path: Path | None = None
     repository_context: RepositoryContext | None = None
     temp_dir: Path | None = None
+    config: AgentConfig | None = None
     errors: list[str] = field(default_factory=list)
 
 
@@ -54,6 +56,7 @@ class AnalyzeRepository(BaseNode[ScannerState]):
                 ctx.state.repository_info,
                 ctx.state.cloned_path,
                 ctx.state.temp_dir,
+                config=ctx.state.config,
             )
             ctx.state.repository_context = context
             return End(context)

@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from ..models.config import AgentConfig
 from ..models.repository import RepositoryContext, RepositoryInfo
 from ..tools import (
     analyze_ci_files,
@@ -19,6 +20,7 @@ async def analyze_repository(
     repo_info: RepositoryInfo,
     clone_path: Path,
     temp_dir: Path,
+    config: AgentConfig | None = None,
 ) -> RepositoryContext:
     """Analyze repository and create comprehensive RepositoryContext."""
     cloned_path = await clone_repository(
@@ -26,6 +28,7 @@ async def analyze_repository(
         clone_path,
         shallow=True,
         branch=repo_info.default_branch,
+        github_token=config.github_token if config else None,
     )
 
     try:

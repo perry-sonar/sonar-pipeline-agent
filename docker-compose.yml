@@ -14,5 +14,7 @@ services:
       context: .
       dockerfile: Dockerfile
     command: discover
+    volumes:
+      - ./files:/app/files
     env_file:
       - .env
