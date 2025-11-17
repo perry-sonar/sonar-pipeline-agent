@@ -1,10 +1,10 @@
 # Architecture Document
 ## SonarQube Pipeline Agent
 
-**Version:** 1.0  
+**Version:** 1.2  
 **Date:** December 2024  
 **Status:** Active Development  
-**Current Milestone:** Milestone 1 - Foundation & Infrastructure Setup
+**Current Milestone:** Milestone 3 - Strategy Planning & Expert System
 
 ---
 
@@ -43,14 +43,26 @@ The SonarQube Pipeline Agent is a multi-agent orchestration system built using *
 
 ## Implementation Status
 
-### Current Implementation (Milestone 1 - Foundation)
+### Current Implementation (Milestone 3 - Strategy Planning & Expert System)
 
 **Implemented Components:**
-- ✅ **CLI Interface**: Click-based CLI with `config`, `preflight`, and `integrate` commands
+- ✅ **CLI Interface**: Click-based CLI with `config`, `preflight`, `discover`, `analyze`, `strategy`, and `integrate` commands
 - ✅ **Configuration Management**: `AgentConfig` model with environment variable loading and validation
-- ✅ **API Clients**: Basic HTTP clients for GitHub and SonarQube with retry logic
+- ✅ **API Clients**: HTTP clients for GitHub and SonarQube with retry logic
 - ✅ **Preflight Checks**: Comprehensive validation of connectivity and authentication
-- ✅ **Data Models**: Core Pydantic models (`AgentConfig`, `RepositoryContext`, `SonarQubeStrategy`, `PreflightResult`, `IntegrationResult`)
+- ✅ **Data Models**: Core Pydantic models (`AgentConfig`, `RepositoryContext`, `RepositoryInfo`, `SonarQubeStrategy`, `ExpertResponse`, `WorkflowStructure`, `PreflightResult`, `IntegrationResult`)
+- ✅ **Repository Discovery**: GitHub organization/user repository discovery with SonarQube integration filtering
+- ✅ **Scanner Agent**: Full repository analysis agent with comprehensive analysis capabilities
+- ✅ **Scanner Graph**: pydantic-graph based workflow for repository analysis
+- ✅ **Strategist Agent**: LLM-based strategy generation with scanner selection and project key generation
+- ✅ **Expert Agent**: RAG-based knowledge system with documentation search and best practices
+- ✅ **Strategy Graph**: pydantic-graph based workflow for strategy creation
+- ✅ **Analysis Tools**: Complete suite of repository analysis tools
+- ✅ **Strategy Tools**: Scanner selection, validation, project key generation, SonarQube project management
+- ✅ **Expert Knowledge Tools**: In-memory RAG system with documentation search, best practices, and troubleshooting
+- ✅ **Knowledge Base**: Markdown-based knowledge files for best practices and scanner selection
+- ✅ **Communication Infrastructure**: Agent message passing and conversation tracking
+- ✅ **Parallel Processing**: Multi-repository parallel analysis with configurable workers
 - ✅ **Docker Setup**: Containerization with Dockerfile
 
 **Module Structure (Current):**
@@ -58,45 +70,74 @@ The SonarQube Pipeline Agent is a multi-agent orchestration system built using *
 src/
 ├── models/              # Pydantic models ✅
 │   ├── config.py        # AgentConfig ✅
-│   ├── repository.py    # RepositoryContext (basic) ✅
-│   ├── strategy.py      # SonarQubeStrategy (basic) ✅
+│   ├── repository.py    # RepositoryContext, RepositoryInfo ✅
+│   ├── strategy.py      # SonarQubeStrategy (full), ExpertResponse, WorkflowStructure ✅
 │   └── result.py        # PreflightResult, IntegrationResult ✅
 ├── clients/              # API clients ✅
 │   ├── base.py          # HTTP client utilities with retry ✅
-│   ├── github.py        # GitHub API client ✅
-│   └── sonarqube.py     # SonarQube API client ✅
+│   ├── github.py         # GitHub API client (extended) ✅
+│   └── sonarqube.py     # SonarQube API client (with project management) ✅
+├── agents/               # Agent implementations ✅
+│   ├── scanner.py       # Scanner Agent ✅
+│   ├── strategist.py    # Strategist Agent ✅
+│   ├── expert.py        # Expert Agent ✅
+│   └── communication.py # Agent communication infrastructure ✅
+├── graphs/               # Graph definitions ✅
+│   ├── scanner_graph.py # Scanner workflow graph ✅
+│   └── strategy_graph.py # Strategy creation graph ✅
+├── tools/                # Analysis and strategy tools ✅
+│   ├── repository_discovery.py    # Repository discovery & filtering ✅
+│   ├── repository_cloning.py      # Git repository cloning ✅
+│   ├── language_detection.py       # Language detection ✅
+│   ├── build_system_detection.py  # Build system detection ✅
+│   ├── test_framework_detection.py # Test framework detection ✅
+│   ├── coverage_detection.py      # Coverage tool detection ✅
+│   ├── ci_analysis.py             # CI file analysis ✅
+│   ├── project_structure_detection.py # Project structure detection ✅
+│   ├── dependency_analysis.py      # Dependency extraction ✅
+│   ├── scanner_selection.py        # Scanner selection logic ✅
+│   ├── scanner_validation.py        # Scanner validation ✅
+│   ├── project_key_generation.py   # Project key generation ✅
+│   ├── sonarqube_project.py        # SonarQube project management ✅
+│   └── expert_knowledge.py         # Expert knowledge RAG system ✅
+├── knowledge/            # Knowledge base ✅
+│   ├── best_practices.md # Best practices documentation ✅
+│   └── scanner_selection.md # Scanner selection guide ✅
 ├── utils/                # Utility functions ✅
 │   └── validation.py    # PreflightChecker ✅
 └── cli/                  # CLI interface ✅
-    └── main.py          # Click CLI commands ✅
+    ├── main.py          # Click CLI entry point ✅
+    ├── commands/         # CLI commands ✅
+    │   ├── config.py     # Config command ✅
+    │   ├── preflight.py  # Preflight command ✅
+    │   ├── discover.py   # Discover command ✅
+    │   ├── analyze.py    # Analyze command ✅
+    │   ├── strategy.py   # Strategy generation command ✅
+    │   └── integrate.py  # Integrate command (placeholder) ✅
+    └── utils/            # CLI utilities ✅
+        ├── analysis.py   # Analysis helpers ✅
+        └── output.py     # Output formatting ✅
 ```
 
 ### Planned Implementation (Future Milestones)
 
 **Not Yet Implemented:**
-- ⏳ **Agent Layer**: Scanner, Strategist, Executor, Remediation, Expert agents
-- ⏳ **Graph Orchestration**: pydantic-graph based workflow execution
-- ⏳ **Repository Analysis**: Language detection, build system identification
-- ⏳ **Workflow Generation**: CI/CD workflow file creation
+- ⏳ **Executor Agent**: Workflow file generation and PR creation
+- ⏳ **Remediation Agent**: Pipeline monitoring and failure remediation
+- ⏳ **Integration Graph**: Full integration workflow graph (combining Scanner → Strategist → Executor → Remediation)
+- ⏳ **Workflow Generation**: CI/CD workflow file creation (YAML generation)
 - ⏳ **PR Management**: Branch creation, PR opening, secret management
 - ⏳ **Pipeline Monitoring**: CI/CD pipeline status tracking
-- ⏳ **RAG System**: Expert agent knowledge base
-- ⏳ **Parallel Processing**: Multi-repository parallel execution
+- ⏳ **Advanced RAG System**: Upgrade from in-memory to vector store (FAISS/Chroma)
 
 **Future Module Structure (Planned):**
 ```
 src/
-├── agents/              # Agent implementations (planned)
-│   ├── scanner.py
-│   ├── strategist.py
-│   ├── executor.py
-│   ├── remediation.py
-│   └── expert.py
-├── graphs/              # Graph definitions (planned)
-│   └── integration.py
-└── tools/                # Analysis tools (planned)
-    ├── repository_analysis.py
-    └── workflow_generator.py
+├── agents/              # Additional agent implementations (planned)
+│   ├── executor.py      # Workflow generation and PR creation
+│   └── remediation.py   # Pipeline monitoring and failure remediation
+└── graphs/              # Additional graph definitions (planned)
+    └── integration.py   # Full integration workflow graph
 ```
 
 ---
@@ -162,10 +203,11 @@ src/
 ### Component Layers
 
 1. **Presentation Layer**: CLI interface (Click) ✅ *Implemented*
-2. **Orchestration Layer**: Graph-based agent coordination ⏳ *Planned*
-3. **Agent Layer**: Specialized AI agents (Scanner, Strategist, Executor, Remediation, Expert) ⏳ *Planned*
-4. **Integration Layer**: CI/CD platform APIs, SonarQube APIs ✅ *Partially Implemented*
-5. **Data Layer**: State persistence, knowledge base ⏳ *Planned*
+2. **Orchestration Layer**: Graph-based agent coordination ✅ *Partially Implemented* (Scanner Graph)
+3. **Agent Layer**: Specialized AI agents ✅ *Partially Implemented* (Scanner Agent)
+4. **Integration Layer**: CI/CD platform APIs, SonarQube APIs ✅ *Implemented*
+5. **Analysis Layer**: Repository analysis tools ✅ *Implemented*
+6. **Data Layer**: State persistence, knowledge base ⏳ *Planned*
 
 ---
 
@@ -178,10 +220,12 @@ src/
 **Responsibilities**:
 - Display configuration (with masked secrets)
 - Run preflight checks
+- Discover repositories from GitHub organizations/users
+- Analyze repositories (single or multiple)
 - Execute integration workflow (placeholder for future implementation)
 
 **Implementation**:
-```12:103:src/cli/main.py
+```12:28:src/cli/main.py
 @click.group()
 @click.version_option(version="0.1.0")
 def cli() -> None:
@@ -189,48 +233,27 @@ def cli() -> None:
     pass
 
 
-@cli.command()
-@click.option(
-    "--format",
-    "output_format",
-    type=click.Choice(["json", "text"], case_sensitive=False),
-    default="text",
-    help="Output format",
-)
-def config(output_format: str) -> None:
-    """Show current configuration (secrets masked)."""
-    # ... implementation ...
-
-@cli.command()
-@click.option(
-    "--format",
-    "output_format",
-    type=click.Choice(["json", "text"], case_sensitive=False),
-    default="text",
-    help="Output format",
-)
-def preflight(output_format: str) -> None:
-    """Run preflight checks."""
-    # ... implementation ...
-
-@cli.command()
-@click.option(
-    "--dry-run",
-    is_flag=True,
-    default=False,
-    help="Enable dry-run mode (preview without creating PRs)",
-)
-def integrate(dry_run: bool) -> None:
-    """Run integration workflow (not yet implemented)."""
-    click.echo("Integration workflow not yet implemented in Milestone 1")
+cli.add_command(config)
+cli.add_command(preflight)
+cli.add_command(integrate)
+cli.add_command(discover)
+cli.add_command(analyze)
 ```
+
+**Commands**:
+- `config`: Display configuration with masked secrets ✅
+- `preflight`: Run preflight checks ✅
+- `discover`: Discover repositories from GitHub organization/user ✅
+- `analyze`: Analyze single repository or all repositories in an organization ✅
+- `strategy`: Generate SonarQube integration strategy for a repository ✅
+- `integrate`: Integration workflow (placeholder) ✅
 
 ### 2. Configuration Management ✅ *Implemented*
 
 **Purpose**: Load and validate configuration from environment variables.
 
 **Implementation**:
-```6:61:src/models/config.py
+```6:66:src/models/config.py
 class AgentConfig(BaseModel):
     """Configuration model with environment variable loading."""
 
@@ -240,6 +263,9 @@ class AgentConfig(BaseModel):
     )
     sonar_organization: str = Field(..., description="SonarQube organization key")
     github_token: str = Field(..., description="GitHub personal access token")
+    github_organization: str | None = Field(
+        default=None, description="Default GitHub organization (optional)"
+    )
     llm_provider: Literal["openrouter", "openai", "anthropic"] = Field(
         default="openrouter", description="LLM provider"
     )
@@ -293,16 +319,56 @@ async def verify_token(url: str, token: str) -> bool:
 async def verify_organization_access(url: str, token: str, org_key: str) -> bool:
     """Verify access to organization."""
     # ... implementation ...
+
+async def project_exists(url: str, token: str, project_key: str) -> bool:
+    """Check if SonarQube project exists."""
+    # ... implementation ...
+
+async def create_project(url: str, token: str, project_key: str, name: str, organization: str) -> bool:
+    """Create SonarQube project."""
+    # ... implementation ...
+
+async def bind_project_to_repo(url: str, token: str, project_key: str, repo_url: str) -> bool:
+    """Bind SonarQube project to repository URL."""
+    # ... implementation ...
 ```
 
 **GitHub Client**:
-```4:24:src/clients/github.py
+```5:116:src/clients/github.py
 async def verify_token(token: str) -> bool:
     """Verify GitHub token authentication."""
     # ... implementation ...
 
-async def get_user(token: str) -> dict:
+async def get_user(token: str) -> dict[str, Any]:
     """Get authenticated user information."""
+    # ... implementation ...
+
+async def list_organization_repos(
+    token: str,
+    org: str,
+    per_page: int = 100,
+) -> list[dict[str, Any]]:
+    """List repositories from a GitHub organization."""
+    # ... implementation ...
+
+async def list_user_repos(
+    token: str,
+    username: str,
+    per_page: int = 100,
+) -> list[dict[str, Any]]:
+    """List repositories from a GitHub user."""
+    # ... implementation ...
+
+async def get_repository(token: str, full_name: str) -> dict[str, Any]:
+    """Get repository information by full name."""
+    # ... implementation ...
+
+async def get_repository_contents(
+    token: str,
+    full_name: str,
+    path: str = "",
+) -> list[dict[str, Any]]:
+    """Get repository contents at a specific path."""
     # ... implementation ...
 ```
 
@@ -343,7 +409,85 @@ class PreflightChecker:
         # ... implementation ...
 ```
 
-### 5. Orchestrator Agent ⏳ *Planned*
+### 5. Repository Discovery Tools ✅ *Implemented*
+
+**Purpose**: Discover repositories from GitHub and filter existing SonarQube integrations.
+
+**Implementation**:
+```15:128:src/tools/repository_discovery.py
+async def discover_repositories(
+    config: AgentConfig,
+    organization: str | None = None,
+    username: str | None = None,
+) -> list[RepositoryInfo]:
+    """Discover repositories from GitHub organization or user."""
+    # ... implementation ...
+
+async def detect_sonarqube_integration(
+    config: AgentConfig,
+    repo_info: RepositoryInfo,
+) -> bool:
+    """Detect if repository has existing SonarQube integration."""
+    # ... implementation ...
+
+async def filter_existing_integrations(
+    config: AgentConfig,
+    repos: list[RepositoryInfo],
+) -> list[RepositoryInfo]:
+    """Filter out repositories with existing SonarQube integration."""
+    # ... implementation ...
+```
+
+### 6. Analysis Tools ✅ *Implemented*
+
+**Purpose**: Comprehensive repository analysis tools for detecting languages, build systems, test frameworks, and more.
+
+**Available Tools**:
+- `repository_cloning.py`: Clone repositories with shallow clone support ✅
+- `language_detection.py`: Detect programming languages ✅
+- `build_system_detection.py`: Identify build systems (Maven, Gradle, npm, etc.) ✅
+- `test_framework_detection.py`: Detect test frameworks ✅
+- `coverage_detection.py`: Detect coverage tools ✅
+- `ci_analysis.py`: Analyze CI/CD configuration files ✅
+- `project_structure_detection.py`: Detect project structure (monorepo, multi-module, single-module) ✅
+- `dependency_analysis.py`: Extract key dependencies and versions ✅
+
+### 6a. Strategy Tools ✅ *Implemented*
+
+**Purpose**: Tools for strategy generation and SonarQube project management.
+
+**Available Tools**:
+- `scanner_selection.py`: Select appropriate scanner based on repository context ✅
+- `scanner_validation.py`: Validate scanner choice against languages/build systems ✅
+- `project_key_generation.py`: Generate SonarQube project keys ✅
+- `sonarqube_project.py`: Create and manage SonarQube projects ✅
+- `expert_knowledge.py`: RAG system for expert guidance (documentation search, best practices, troubleshooting) ✅
+
+**Tool Integration**:
+```1:41:src/tools/__init__.py
+"""Repository analysis tools."""
+
+from .repository_discovery import discover_repositories, filter_existing_integrations
+from .repository_cloning import clone_repository, cleanup_repository
+from .language_detection import detect_languages
+from .build_system_detection import detect_build_systems
+from .test_framework_detection import detect_test_frameworks
+from .coverage_detection import detect_coverage_tools
+from .ci_analysis import analyze_ci_files
+from .project_structure_detection import detect_project_structure
+from .dependency_analysis import extract_dependencies
+from .scanner_selection import select_scanner
+from .scanner_validation import validate_scanner_choice
+from .project_key_generation import generate_project_key
+from .expert_knowledge import (
+    search_documentation,
+    get_best_practices,
+    troubleshoot_error,
+)
+from .sonarqube_project import ensure_project_exists
+```
+
+### 7. Orchestrator Agent ⏳ *Planned*
 
 **Purpose**: Coordinates the entire integration workflow for one or more repositories.
 
@@ -370,7 +514,7 @@ class DiscoverRepositories(BaseNode[OrchestrationState]):
         # Return next node
 ```
 
-### 6. Scanner Agent (Agent 1) ⏳ *Planned*
+### 8. Scanner Agent (Agent 1) ✅ *Implemented*
 
 **Purpose**: Deep analysis of repository structure, languages, and build systems.
 
@@ -381,30 +525,112 @@ class DiscoverRepositories(BaseNode[OrchestrationState]):
 - Detect test frameworks and coverage tools
 - Analyze CI/CD configurations
 - Identify project structure (monorepo, multi-module, single module)
+- Extract dependencies
 - Create `RepositoryContext` object
 
+**Implementation**:
+```19:60:src/agents/scanner.py
+async def analyze_repository(
+    repo_info: RepositoryInfo,
+    clone_path: Path,
+    temp_dir: Path,
+    config: AgentConfig | None = None,
+) -> RepositoryContext:
+    """Analyze repository and create comprehensive RepositoryContext."""
+    cloned_path = await clone_repository(
+        repo_info.url,
+        clone_path,
+        shallow=True,
+        branch=repo_info.default_branch,
+        github_token=config.github_token if config else None,
+    )
+
+    try:
+        languages = detect_languages(cloned_path)
+        build_systems = detect_build_systems(cloned_path, languages)
+        test_frameworks = detect_test_frameworks(cloned_path, languages)
+        coverage_tools = detect_coverage_tools(cloned_path, languages)
+        ci_files = analyze_ci_files(cloned_path)
+        project_structure = detect_project_structure(cloned_path)
+        dependencies = extract_dependencies(cloned_path, build_systems)
+
+        return RepositoryContext(
+            name=repo_info.name,
+            full_name=repo_info.full_name,
+            languages=languages,
+            build_systems=build_systems,
+            test_frameworks=test_frameworks,
+            coverage_tools=coverage_tools,
+            project_structure=project_structure,
+            ci_provider=repo_info.ci_provider,
+            existing_ci_files=ci_files,
+            dependencies=dependencies,
+        )
+    finally:
+        from ..tools.repository_cloning import cleanup_repository
+
+        if cloned_path.exists():
+            cleanup_repository(cloned_path)
+```
+
 **State Management**:
-```python
+```15:25:src/graphs/scanner_graph.py
 @dataclass
 class ScannerState:
-    repository: RepositoryContext
-    analysis_results: dict[str, Any]
+    """State for scanner workflow."""
+
+    repository_info: RepositoryInfo | None = None
     cloned_path: Path | None = None
+    repository_context: RepositoryContext | None = None
+    temp_dir: Path | None = None
+    config: AgentConfig | None = None
+    errors: list[str] = field(default_factory=list)
 ```
 
-**Graph Node Pattern**:
-```python
+**Graph Implementation**:
+```27:70:src/graphs/scanner_graph.py
+@dataclass
+class CloneRepository(BaseNode[ScannerState]):
+    """Clone repository node."""
+
+    async def run(self, ctx: GraphRunContext[ScannerState]) -> AnalyzeRepository | End[RepositoryContext]:
+        if not ctx.state.repository_info or not ctx.state.temp_dir:
+            ctx.state.errors.append("Missing repository_info or temp_dir")
+            return End(None)
+
+        try:
+            clone_path = ctx.state.temp_dir / ctx.state.repository_info.name
+            ctx.state.cloned_path = clone_path
+            return AnalyzeRepository()
+        except Exception as e:
+            ctx.state.errors.append(f"Failed to prepare clone: {e}")
+            return End(None)
+
+
 @dataclass
 class AnalyzeRepository(BaseNode[ScannerState]):
-    repository_name: str
-    
-    async def run(self, ctx: GraphRunContext[ScannerState]) -> DetectLanguages | End:
-        # Clone repository
-        # Initialize RepositoryContext
-        return DetectLanguages()
+    """Analyze repository node."""
+
+    async def run(self, ctx: GraphRunContext[ScannerState]) -> End[RepositoryContext]:
+        if not ctx.state.repository_info or not ctx.state.cloned_path or not ctx.state.temp_dir:
+            ctx.state.errors.append("Missing required state for analysis")
+            return End(None)
+
+        try:
+            context = await analyze_repository(
+                ctx.state.repository_info,
+                ctx.state.cloned_path,
+                ctx.state.temp_dir,
+                config=ctx.state.config,
+            )
+            ctx.state.repository_context = context
+            return End(context)
+        except Exception as e:
+            ctx.state.errors.append(f"Analysis failed: {e}")
+            return End(None)
 ```
 
-### 7. Strategist Agent (Agent 2) ⏳ *Planned*
+### 9. Strategist Agent (Agent 2) ✅ *Implemented*
 
 **Purpose**: Create optimal SonarQube integration strategy based on repository analysis.
 
@@ -418,27 +644,88 @@ class AnalyzeRepository(BaseNode[ScannerState]):
 - Generate confidence score
 - Create `SonarQubeStrategy` object
 
-**LLM Agent Pattern**:
-```python
-strategist_agent = Agent(
-    model='openrouter:anthropic/claude-3.5-sonnet',
-    output_type=SonarQubeStrategy,
-    system_prompt='You are a SonarQube integration strategist...',
-    tools=[consult_expert_agent, validate_scanner_choice],
-)
-
-@dataclass
-class CreateStrategy(BaseNode[StrategistState]):
-    async def run(self, ctx: GraphRunContext[StrategistState]) -> ExecuteStrategy | End:
-        result = await strategist_agent.run(
-            format_repository_context(ctx.state.repository_context),
-            deps=ctx.deps,
+**Implementation**:
+```44:65:src/agents/strategist.py
+async def create_strategy(
+    context: RepositoryContext,
+    config: AgentConfig,
+    force_expert_consultation: bool = False,
+) -> SonarQubeStrategy:
+    """Create SonarQube integration strategy."""
+    agent = create_strategist_agent(config)
+    
+    prompt = _format_strategy_prompt(context, force_expert_consultation)
+    result = await agent.run(prompt, deps=config)
+    
+    strategy = result.output
+    
+    if force_expert_consultation or strategy.confidence_score < 0.7:
+        expert_response = await consult_expert(
+            f"Review this strategy for {context.full_name}: {strategy.scanner_type}. Provide recommendations.",
+            config,
+            context,
         )
-        ctx.state.strategy = result.output
-        return ExecuteStrategy()
+        strategy.expert_consultations.append(expert_response)
+    
+    return strategy
 ```
 
-### 8. Executor Agent (Agent 3) ⏳ *Planned*
+**Agent Configuration**:
+```14:41:src/agents/strategist.py
+def create_strategist_agent(config: AgentConfig) -> Agent[str, SonarQubeStrategy]:
+    """Create Strategist Agent instance."""
+    model_str = _format_model_string(config)
+    system_prompt = """You are a SonarQube integration strategist. Your role is to:
+1. Select the appropriate scanner based on repository analysis
+2. Generate valid project keys
+3. Plan workflow structure (jobs, steps, runners)
+4. Identify required configuration parameters
+5. Assess integration risks
+6. Consult Expert Agent when confidence is low or guidance is needed
+7. Generate confidence scores (0.0 to 1.0)
+
+Scanner Selection Rules (STRICT):
+- Use 'dotnet-sonarscanner' ONLY for .NET/C# projects
+- Use 'maven-sonarscanner' for Java Maven projects
+- Use 'sonarqube-scan-action' for JavaScript/TypeScript/Node.js
+- Use 'sonar-scanner-cli' for other languages
+- NEVER assume scanner type based on repository name alone
+
+Always validate your scanner choice and consult Expert Agent when uncertain."""
+
+    return Agent(
+        model_str,
+        output_type=SonarQubeStrategy,
+        deps_type=AgentConfig,
+        system_prompt=system_prompt,
+        tools=[consult_expert_tool, select_scanner_tool, generate_project_key_tool, validate_scanner_tool],
+    )
+```
+
+**Tools Available**:
+- `consult_expert_tool`: Consult Expert Agent for guidance
+- `select_scanner_tool`: Select scanner based on languages/build systems
+- `generate_project_key_tool`: Generate project key
+- `validate_scanner_tool`: Validate scanner choice
+
+**Graph Implementation**:
+```158:171:src/graphs/strategy_graph.py
+def create_strategy_graph() -> Graph[StrategistState]:
+    """Create strategy graph for integration strategy creation."""
+    return Graph(
+        nodes=(
+            AnalyzeContext,
+            SelectScanner,
+            GenerateProjectKey,
+            CreateStrategy,
+            ConsultExpert,
+            EnsureProject,
+        ),
+        state_type=StrategistState,
+    )
+```
+
+### 10. Executor Agent (Agent 3) ⏳ *Planned*
 
 **Purpose**: Execute integration strategy by creating files, managing secrets, and opening PRs.
 
@@ -473,7 +760,7 @@ class ExecuteStrategy(BaseNode[ExecutorState]):
         return MonitorPipeline()
 ```
 
-### 9. Remediation Agent (Agent 4) ⏳ *Planned*
+### 11. Remediation Agent (Agent 4) ⏳ *Planned*
 
 **Purpose**: Monitor pipeline executions and automatically fix SonarQube-related failures.
 
@@ -519,7 +806,7 @@ class MonitorPipeline(BaseNode[RemediationState]):
             return MonitorPipeline()
 ```
 
-### 10. Expert Agent ⏳ *Planned*
+### 12. Expert Agent ✅ *Implemented*
 
 **Purpose**: Provide expert guidance on SonarQube best practices, troubleshooting, and configuration.
 
@@ -533,26 +820,58 @@ class MonitorPipeline(BaseNode[RemediationState]):
 - Access SonarQube documentation via RAG
 - Provide source citations
 
-**RAG Implementation**:
-```python
-expert_agent = Agent(
-    model='openrouter:anthropic/claude-3.5-sonnet',
-    output_type=ExpertResponse,
-    system_prompt='You are a SonarQube expert...',
-    tools=[search_documentation, validate_config],
-)
+**Implementation**:
+```16:45:src/agents/expert.py
+def create_expert_agent(config: AgentConfig) -> Agent[str, ExpertResponse]:
+    """Create Expert Agent instance."""
+    model_str = _format_model_string(config)
+    system_prompt = """You are a SonarQube expert with deep knowledge of:
+- Scanner selection and configuration
+- Best practices for different languages and build systems
+- Troubleshooting common errors
+- Project setup and organization
 
-async def consult_expert_agent(
+Provide accurate, helpful answers with confidence scores and source citations.
+Always validate scanner choices against repository context."""
+
+    return Agent(
+        model_str,
+        output_type=ExpertResponse,
+        system_prompt=system_prompt,
+        tools=[search_documentation, validate_scanner_choice, get_best_practices, troubleshoot_error],
+    )
+
+
+async def consult_expert(
     question: str,
+    config: AgentConfig,
     context: RepositoryContext | None = None,
 ) -> ExpertResponse:
-    """Consult the expert agent with a question."""
-    result = await expert_agent.run(
-        question,
-        deps=context,
-    )
+    """Consult Expert Agent with a question."""
+    agent = create_expert_agent(config)
+    deps = context.full_name if context else None
+    result = await agent.run(question, deps=deps)
     return result.output
 ```
+
+**RAG System**:
+The Expert Agent uses an in-memory RAG system with knowledge base covering:
+- Scanner documentation (dotnet-sonarscanner, maven-sonarscanner, sonarqube-scan-action, sonar-scanner-cli)
+- Project key guidelines
+- Quality gate configuration
+- Coverage reporting
+- Best practices by language/build system combination
+- Troubleshooting common errors
+
+**Knowledge Base Files**:
+- `src/knowledge/best_practices.md`: Best practices documentation
+- `src/knowledge/scanner_selection.md`: Scanner selection guide
+
+**Tools Available**:
+- `search_documentation`: Search in-memory knowledge base
+- `validate_scanner_choice`: Validate scanner against repository context
+- `get_best_practices`: Get best practices for language/build system
+- `troubleshoot_error`: Provide troubleshooting guidance
 
 ---
 
@@ -562,46 +881,55 @@ All data models are defined using Pydantic and placed in `src/models/`.
 
 ### Core Models
 
-#### RepositoryContext ✅ *Implemented (Basic)*
+#### RepositoryInfo ✅ *Implemented*
 
-**Current Implementation**:
+**Implementation**:
 ```5:16:src/models/repository.py
-class RepositoryContext(BaseModel):
-    """Basic repository context structure."""
+class RepositoryInfo(BaseModel):
+    """Information about a discovered repository."""
 
     name: str = Field(..., description="Repository name")
     full_name: str = Field(..., description="Full repository name (owner/repo)")
+    url: str = Field(..., description="Repository URL")
+    default_branch: str = Field(..., description="Default branch name")
+    has_sonarqube: bool = Field(default=False, description="Whether repository has SonarQube integration")
+    ci_provider: Literal["github", "gitlab", "azure-devops", "bitbucket"] = Field(
+        default="github", description="CI/CD provider"
+    )
+```
+
+#### RepositoryContext ✅ *Implemented (Full)*
+
+**Current Implementation**:
+```18:38:src/models/repository.py
+class RepositoryContext(BaseModel):
+    """Comprehensive repository analysis context."""
+
+    name: str = Field(..., description="Repository name")
+    full_name: str = Field(..., description="Full repository name (owner/repo)")
+    languages: list[str] = Field(default_factory=list, description="Programming languages detected")
+    build_systems: list[str] = Field(default_factory=list, description="Build systems detected")
+    test_frameworks: list[str] = Field(default_factory=list, description="Test frameworks detected")
+    coverage_tools: list[str] = Field(default_factory=list, description="Code coverage tools detected")
+    project_structure: Literal["monorepo", "multi-module", "single-module"] = Field(
+        default="single-module", description="Project structure type"
+    )
     ci_provider: Literal["github", "gitlab", "azure-devops", "bitbucket"] = Field(
         ..., description="CI/CD provider"
     )
+    existing_ci_files: list[str] = Field(default_factory=list, description="Existing CI/CD configuration files")
+    dependencies: dict[str, str] = Field(default_factory=dict, description="Key dependencies and versions")
     metadata: dict[str, Any] = Field(
         default_factory=dict, description="Additional repository metadata"
     )
 ```
 
-**Planned Expansion** (Future Milestones):
-```python
-class RepositoryContext(BaseModel):
-    """Comprehensive repository analysis context."""
-    name: str
-    full_name: str
-    languages: list[str]  # ⏳ Planned
-    build_systems: list[str]  # ⏳ Planned
-    test_frameworks: list[str]  # ⏳ Planned
-    coverage_tools: list[str]  # ⏳ Planned
-    project_structure: Literal["monorepo", "multi-module", "single-module"]  # ⏳ Planned
-    ci_provider: Literal["github", "gitlab", "azure-devops", "bitbucket"]
-    existing_ci_files: list[str]  # ⏳ Planned
-    dependencies: dict[str, str]  # ⏳ Planned
-    metadata: dict[str, Any]
-```
-
-#### SonarQubeStrategy ✅ *Implemented (Basic)*
+#### SonarQubeStrategy ✅ *Implemented (Full)*
 
 **Current Implementation**:
-```5:16:src/models/strategy.py
+```51:77:src/models/strategy.py
 class SonarQubeStrategy(BaseModel):
-    """Basic SonarQube integration strategy structure."""
+    """Complete SonarQube integration strategy."""
 
     scanner_type: Literal[
         "dotnet-sonarscanner",
@@ -611,20 +939,57 @@ class SonarQubeStrategy(BaseModel):
     ] = Field(..., description="SonarQube scanner type")
     project_key: str = Field(..., description="SonarQube project key")
     organization_key: str = Field(..., description="SonarQube organization key")
+    workflow_structure: WorkflowStructure = Field(
+        default_factory=WorkflowStructure, description="Workflow structure planning"
+    )
+    configuration: dict[str, Any] = Field(
+        default_factory=dict, description="Additional configuration parameters"
+    )
+    confidence_score: float = Field(
+        ..., ge=0.0, le=1.0, description="Confidence score (0.0 to 1.0)"
+    )
+    risks: list[str] = Field(
+        default_factory=list, description="Identified risks and challenges"
+    )
+    expert_consultations: list[ExpertResponse] = Field(
+        default_factory=list, description="Expert agent consultations"
+    )
 ```
 
-**Planned Expansion** (Future Milestones):
-```python
-class SonarQubeStrategy(BaseModel):
-    """Integration strategy for SonarQube."""
-    scanner_type: Literal[...]
-    project_key: str
-    organization_key: str
-    workflow_structure: WorkflowStructure  # ⏳ Planned
-    configuration: dict[str, Any]  # ⏳ Planned
-    confidence_score: float = Field(ge=0.0, le=1.0)  # ⏳ Planned
-    risks: list[str]  # ⏳ Planned
-    expert_consultations: list[ExpertResponse]  # ⏳ Planned
+#### ExpertResponse ✅ *Implemented*
+
+**Implementation**:
+```5:16:src/models/strategy.py
+class ExpertResponse(BaseModel):
+    """Response from Expert Agent."""
+
+    answer: str = Field(..., description="Answer to the question")
+    confidence_score: float = Field(
+        ..., ge=0.0, le=1.0, description="Confidence score (0.0 to 1.0)"
+    )
+    sources: list[str] = Field(default_factory=list, description="Source citations")
+    recommendations: list[str] = Field(
+        default_factory=list, description="Actionable recommendations"
+    )
+```
+
+#### WorkflowStructure ✅ *Implemented*
+
+**Implementation**:
+```36:49:src/models/strategy.py
+class WorkflowStructure(BaseModel):
+    """Workflow structure planning."""
+
+    jobs: list[WorkflowJob] = Field(default_factory=list, description="Workflow jobs")
+    steps: list[WorkflowStep] = Field(
+        default_factory=list, description="Global workflow steps"
+    )
+    runner: str = Field(default="ubuntu-latest", description="Default runner")
+    caching: bool = Field(default=False, description="Enable dependency caching")
+    quality_gate: bool = Field(default=True, description="Enable quality gate check")
+    coverage_reporting: bool = Field(
+        default=False, description="Enable coverage reporting"
+    )
 ```
 
 #### IntegrationResult ✅ *Implemented (Basic)*
@@ -687,6 +1052,39 @@ class IntegrationState:
 
 ### Main Execution Graph
 
+**Scanner Graph (Implemented)** ✅:
+```
+Start
+  │
+  ▼
+CloneRepository
+  │
+  ▼
+AnalyzeRepository ──► End (RepositoryContext)
+```
+
+**Strategy Graph (Implemented)** ✅:
+```
+Start
+  │
+  ▼
+AnalyzeContext
+  │
+  ▼
+SelectScanner
+  │
+  ▼
+GenerateProjectKey
+  │
+  ▼
+CreateStrategy
+  │
+  ├─► (confidence < threshold) ──► ConsultExpert ──► EnsureProject ──► End
+  │
+  └─► (confidence >= threshold) ──► EnsureProject ──► End (SonarQubeStrategy)
+```
+
+**Full Integration Graph (Planned)** ⏳:
 ```
 Start
   │
@@ -724,6 +1122,39 @@ MonitorPipeline
 
 ### Parallel Processing Flow
 
+**Current Implementation** ✅:
+```
+CLI (analyze command)
+  │
+  ├─► Repository 1 ──► Scanner Graph ──► RepositoryContext
+  │
+  ├─► Repository 2 ──► Scanner Graph ──► RepositoryContext
+  │
+  ├─► Repository 3 ──► Scanner Graph ──► RepositoryContext
+  │
+  └─► Repository N ──► Scanner Graph ──► RepositoryContext
+```
+
+**Implementation**:
+```39:54:src/cli/utils/analysis.py
+async def analyze_multiple_repositories(
+    repos: list[RepositoryInfo],
+    config_obj: AgentConfig,
+    output_format: str,
+) -> list[RepositoryContext]:
+    """Analyze multiple repositories with parallel processing."""
+    semaphore = asyncio.Semaphore(config_obj.max_parallel_workers)
+
+    async def analyze_with_semaphore(repo: RepositoryInfo) -> RepositoryContext | None:
+        async with semaphore:
+            return await analyze_single_repository(repo, config_obj, output_format)
+
+    tasks = [analyze_with_semaphore(repo) for repo in repos]
+    results = [r for r in await asyncio.gather(*tasks) if r is not None]
+    return results
+```
+
+**Future Implementation** ⏳:
 ```
 Orchestrator
   │
@@ -736,20 +1167,56 @@ Orchestrator
   └─► Repository N ──► Scanner ──► Strategist ──► Executor ──► Remediation
 ```
 
-### Agent Communication Flow
+### Agent Communication Flow ✅ *Implemented*
 
+**Communication Infrastructure**:
+```8:39:src/agents/communication.py
+@dataclass
+class AgentMessage:
+    """Message between agents."""
+
+    from_agent: str
+    to_agent: str
+    message: str
+    context: dict[str, Any] = field(default_factory=dict)
+    timestamp: datetime = field(default_factory=datetime.now)
+
+
+@dataclass
+class AgentConversation:
+    """Track conversation history between agents."""
+
+    messages: list[AgentMessage] = field(default_factory=list)
+    max_depth: int = 10
+    current_depth: int = 0
+
+    def add_message(self, message: AgentMessage) -> None:
+        """Add message to conversation."""
+        self.messages.append(message)
+        self.current_depth += 1
+
+    def prevent_loops(self) -> bool:
+        """Check if conversation depth exceeds max depth."""
+        return self.current_depth >= self.max_depth
+
+    def get_recent_messages(self, count: int = 5) -> list[AgentMessage]:
+        """Get recent messages."""
+        return self.messages[-count:] if len(self.messages) > count else self.messages
+```
+
+**Communication Pattern**:
 ```
 Strategist Agent
   │
-  │ (needs guidance)
+  │ (needs guidance via consult_expert_tool)
   │
   ▼
 Expert Agent
   │
-  │ (provides recommendation)
+  │ (provides ExpertResponse with recommendations)
   │
   ▼
-Strategist Agent (continues with guidance)
+Strategist Agent (continues with guidance, adds to expert_consultations)
 ```
 
 ---
@@ -760,8 +1227,8 @@ Strategist Agent (continues with guidance)
 
 - **Python 3.13+**: Primary language ✅
 - **UV**: Package manager ✅
-- **pydantic-ai**: LLM agent framework ⏳ *Planned*
-- **pydantic-graph**: Graph-based orchestration ⏳ *Planned*
+- **pydantic-ai**: LLM agent framework ✅ *Implemented* (Strategist Agent, Expert Agent)
+- **pydantic-graph**: Graph-based orchestration ✅ *Implemented* (Scanner Graph, Strategy Graph)
 - **pydantic**: Data validation and models ✅
 
 ### LLM Integration
@@ -1049,33 +1516,55 @@ def sanitize_path(path: str) -> Path:
 
 ## Scalability Considerations
 
-### Parallel Processing
+### Parallel Processing ✅ *Implemented*
 
-- **Async/Await**: Full async support for concurrent operations
-- **Configurable workers**: Default 4 parallel workers, configurable
-- **Semaphore-based throttling**: Control concurrent API calls
+- **Async/Await**: Full async support for concurrent operations ✅
+- **Configurable workers**: Default 4 parallel workers, configurable ✅
+- **Semaphore-based throttling**: Control concurrent API calls ✅
 
-```python
-async def process_repositories_parallel(
-    repositories: list[str],
-    max_workers: int = 4,
-) -> list[IntegrationResult]:
-    """Process repositories in parallel."""
-    semaphore = asyncio.Semaphore(max_workers)
-    
-    async def process_one(repo: str) -> IntegrationResult:
+**Current Implementation**:
+```39:54:src/cli/utils/analysis.py
+async def analyze_multiple_repositories(
+    repos: list[RepositoryInfo],
+    config_obj: AgentConfig,
+    output_format: str,
+) -> list[RepositoryContext]:
+    """Analyze multiple repositories with parallel processing."""
+    semaphore = asyncio.Semaphore(config_obj.max_parallel_workers)
+
+    async def analyze_with_semaphore(repo: RepositoryInfo) -> RepositoryContext | None:
         async with semaphore:
-            return await process_repository(repo)
-    
-    tasks = [process_one(repo) for repo in repositories]
-    return await asyncio.gather(*tasks)
+            return await analyze_single_repository(repo, config_obj, output_format)
+
+    tasks = [analyze_with_semaphore(repo) for repo in repos]
+    results = [r for r in await asyncio.gather(*tasks) if r is not None]
+    return results
 ```
 
-### Memory Management
+### Memory Management ✅ *Implemented*
 
-- **Shallow clones**: Use shallow git clones to reduce memory
-- **Streaming**: Stream large API responses
-- **Cleanup**: Clean up cloned repositories after processing
+- **Shallow clones**: Use shallow git clones to reduce memory ✅
+- **Streaming**: Stream large API responses ✅
+- **Cleanup**: Clean up cloned repositories after processing ✅
+
+**Implementation**:
+```27:32:src/agents/scanner.py
+cloned_path = await clone_repository(
+    repo_info.url,
+    clone_path,
+    shallow=True,
+    branch=repo_info.default_branch,
+    github_token=config.github_token if config else None,
+)
+```
+
+```55:59:src/agents/scanner.py
+finally:
+    from ..tools.repository_cloning import cleanup_repository
+
+    if cloned_path.exists():
+        cleanup_repository(cloned_path)
+```
 
 ### Rate Limiting
 
@@ -1168,6 +1657,7 @@ src/
 - **Functional Tests**: Test expected behavior, not implementation
 - **Test Location**: Tests in `tests/` directory
 - **Coverage Target**: 80%+ code coverage
+- **Test Execution**: Run tests with `docker compose run --build test`
 
 #### HTTP Mocking with respx
 
@@ -1272,7 +1762,7 @@ async def resumable_integration():
 
 ---
 
-**Document Version**: 1.0  
+**Document Version**: 1.2  
 **Last Updated**: December 2024  
-**Implementation Status**: Milestone 1 Complete - Foundation & Infrastructure Setup
+**Implementation Status**: Milestone 3 Complete - Strategy Planning & Expert System
 

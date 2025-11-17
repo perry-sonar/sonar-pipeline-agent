@@ -119,3 +119,4 @@ def analyze(
         click.echo(f"Error analyzing: {e}", err=True)
         sys.exit(1)
 
+

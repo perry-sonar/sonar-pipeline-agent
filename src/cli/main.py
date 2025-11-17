@@ -5,8 +5,10 @@ import click
 from .commands.analyze import analyze
 from .commands.config import config
 from .commands.discover import discover
+from .commands.execute import execute
 from .commands.integrate import integrate
 from .commands.preflight import preflight
+from .commands.strategy import strategy
 
 
 @click.group()
@@ -21,6 +23,8 @@ cli.add_command(preflight)
 cli.add_command(integrate)
 cli.add_command(discover)
 cli.add_command(analyze)
+cli.add_command(strategy)
+cli.add_command(execute)
 
 
 if __name__ == "__main__":

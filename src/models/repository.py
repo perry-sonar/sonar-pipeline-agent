@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 from pydantic import BaseModel, Field
 from typing import Literal, Any
+from dataclasses import dataclass, field
 
 
 class RepositoryInfo(BaseModel):
@@ -20,6 +23,7 @@ class RepositoryContext(BaseModel):
 
     name: str = Field(..., description="Repository name")
     full_name: str = Field(..., description="Full repository name (owner/repo)")
+    url: str = Field(..., description="Repository URL")
     languages: list[str] = Field(default_factory=list, description="Programming languages detected")
     build_systems: list[str] = Field(default_factory=list, description="Build systems detected")
     test_frameworks: list[str] = Field(default_factory=list, description="Test frameworks detected")
@@ -35,4 +39,19 @@ class RepositoryContext(BaseModel):
     metadata: dict[str, Any] = Field(
         default_factory=dict, description="Additional repository metadata"
     )
+
+
+@dataclass
+class ExecutorState:
+    """State for executor workflow."""
+
+    strategy: "SonarQubeStrategy | None" = None
+    repository_context: "RepositoryContext | None" = None
+    workflow_content: str | None = None
+    branch_name: str | None = None
+    pr_url: str | None = None
+    dry_run: bool = False
+    update_existing: bool = False
+    config: "AgentConfig | None" = None
+    errors: list[str] = field(default_factory=list)
 

@@ -16,3 +16,4 @@ def integrate(dry_run: bool) -> None:
     if dry_run:
         click.echo("Dry-run mode enabled")
 
+

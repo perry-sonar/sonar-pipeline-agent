@@ -29,3 +29,4 @@ def preflight(output_format: str) -> None:
         click.echo(f"Error running preflight checks: {e}", err=True)
         sys.exit(1)
 
+

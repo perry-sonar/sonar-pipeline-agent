@@ -26,3 +26,4 @@ def config(output_format: str) -> None:
         click.echo(f"Error loading configuration: {e}", err=True)
         sys.exit(1)
 
+

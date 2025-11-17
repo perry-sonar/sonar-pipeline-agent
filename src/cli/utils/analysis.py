@@ -52,3 +52,4 @@ async def analyze_multiple_repositories(
     results = [r for r in await asyncio.gather(*tasks) if r is not None]
     return results
 
+

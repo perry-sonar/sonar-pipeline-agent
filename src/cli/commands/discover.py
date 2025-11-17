@@ -82,3 +82,4 @@ def discover(
         click.echo(f"Error discovering repositories: {e}", err=True)
         sys.exit(1)
 
+

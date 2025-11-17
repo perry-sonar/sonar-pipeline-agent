@@ -1,0 +1,2 @@
+"""SonarQube knowledge base."""
+

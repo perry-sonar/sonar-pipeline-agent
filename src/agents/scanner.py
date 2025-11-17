@@ -43,6 +43,7 @@ async def analyze_repository(
         return RepositoryContext(
             name=repo_info.name,
             full_name=repo_info.full_name,
+            url=repo_info.url,
             languages=languages,
             build_systems=build_systems,
             test_frameworks=test_frameworks,
