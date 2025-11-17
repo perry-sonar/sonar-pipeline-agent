@@ -6,5 +6,5 @@ services:
     entrypoint: python
     command: -m pytest tests/ -v
     volumes:
-      - .:/app
+      - ./tests:/app/tests
     working_dir: /app

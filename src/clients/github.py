@@ -1,23 +1,23 @@
-from .base import BaseClient
-import httpx
+from .base import create_http_client, make_request
 
 
-class GitHubClient(BaseClient):
-    """Client for GitHub API."""
+async def verify_token(token: str) -> bool:
+    """Verify GitHub token authentication."""
+    client = create_http_client("https://api.github.com", token)
+    try:
+        response = await make_request(client, "GET", "/user")
+        return response.status_code == 200
+    except Exception:
+        return False
+    finally:
+        await client.aclose()
 
-    def __init__(self, token: str):
-        super().__init__(base_url="https://api.github.com", token=token)
 
-    async def verify_token(self) -> bool:
-        """Verify GitHub token authentication."""
-        try:
-            response = await self._request("GET", "/user")
-            return response.status_code == 200
-        except Exception:
-            return False
-
-    async def get_user(self) -> dict:
-        """Get authenticated user information."""
-        response = await self._request("GET", "/user")
+async def get_user(token: str) -> dict:
+    """Get authenticated user information."""
+    client = create_http_client("https://api.github.com", token)
+    try:
+        response = await make_request(client, "GET", "/user")
         return response.json()
-
+    finally:
+        await client.aclose()

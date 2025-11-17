@@ -1,7 +1,11 @@
 from ..models.result import PreflightResult
 from ..models.config import AgentConfig
-from ..clients.sonarqube import SonarQubeClient
-from ..clients.github import GitHubClient
+from ..clients import (
+    sonarqube_verify_connectivity,
+    sonarqube_verify_token,
+    sonarqube_verify_organization_access,
+    github_verify_token,
+)
 
 
 class PreflightChecker:
@@ -14,9 +18,7 @@ class PreflightChecker:
         """Check SonarQube connectivity."""
         url = self.config.sonar_url or "https://sonarcloud.io"
         try:
-            client = SonarQubeClient(url=url, token=self.config.sonar_token)
-            connected = await client.verify_connectivity()
-            await client.close()
+            connected = await sonarqube_verify_connectivity(url, self.config.sonar_token)
             if connected:
                 return PreflightResult(
                     check_name="SonarQube Connectivity",
@@ -41,9 +43,7 @@ class PreflightChecker:
         """Check SonarQube token authentication."""
         url = self.config.sonar_url or "https://sonarcloud.io"
         try:
-            client = SonarQubeClient(url=url, token=self.config.sonar_token)
-            valid = await client.verify_token()
-            await client.close()
+            valid = await sonarqube_verify_token(url, self.config.sonar_token)
             if valid:
                 return PreflightResult(
                     check_name="SonarQube Authentication",
@@ -68,11 +68,9 @@ class PreflightChecker:
         """Check organization access."""
         url = self.config.sonar_url or "https://sonarcloud.io"
         try:
-            client = SonarQubeClient(url=url, token=self.config.sonar_token)
-            has_access = await client.verify_organization_access(
-                self.config.sonar_organization
+            has_access = await sonarqube_verify_organization_access(
+                url, self.config.sonar_token, self.config.sonar_organization
             )
-            await client.close()
             if has_access:
                 return PreflightResult(
                     check_name="Organization Access",
@@ -96,9 +94,7 @@ class PreflightChecker:
     async def check_github_authentication(self) -> PreflightResult:
         """Check GitHub token authentication."""
         try:
-            client = GitHubClient(token=self.config.github_token)
-            valid = await client.verify_token()
-            await client.close()
+            valid = await github_verify_token(self.config.github_token)
             if valid:
                 return PreflightResult(
                     check_name="GitHub Authentication",
@@ -166,4 +162,3 @@ class PreflightChecker:
             await self.check_github_authentication(),
             await self.check_llm_connectivity(),
         ]
-

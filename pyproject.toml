@@ -10,6 +10,7 @@ dependencies = [
     "pydantic-graph>=0.0.1",
     "click>=8.0.0",
     "httpx>=0.25.0",
+    "tenacity>=9.0.0",
 ]
 
 [project.optional-dependencies]

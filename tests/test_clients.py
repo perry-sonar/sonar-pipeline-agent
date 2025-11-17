@@ -1,9 +1,13 @@
 import pytest
 import respx
 import httpx
-from src.clients.sonarqube import SonarQubeClient
-from src.clients.github import GitHubClient
-from src.clients.base import RetryableError
+from src.clients.sonarqube import (
+    verify_connectivity as sonarqube_verify_connectivity,
+    verify_token as sonarqube_verify_token,
+    verify_organization_access as sonarqube_verify_organization_access,
+)
+from src.clients.github import verify_token as github_verify_token, get_user as github_get_user
+from src.clients.base import create_http_client, make_request
 
 
 @pytest.mark.asyncio
@@ -12,8 +16,7 @@ async def test_sonarqube_verify_connectivity_success():
     """Test successful SonarQube connectivity verification."""
     respx.get("https://test.com/api/system/status").mock(return_value=httpx.Response(200))
 
-    async with SonarQubeClient(url="https://test.com", token="test_token") as client:
-        result = await client.verify_connectivity()
+    result = await sonarqube_verify_connectivity("https://test.com", "test_token")
 
     assert result is True
     assert respx.calls.call_count == 1
@@ -23,10 +26,11 @@ async def test_sonarqube_verify_connectivity_success():
 @respx.mock
 async def test_sonarqube_verify_connectivity_failure():
     """Test failed SonarQube connectivity verification."""
-    respx.get("https://test.com/api/system/status").mock(side_effect=httpx.ConnectError("Connection failed"))
+    respx.get("https://test.com/api/system/status").mock(
+        side_effect=httpx.ConnectError("Connection failed")
+    )
 
-    async with SonarQubeClient(url="https://test.com", token="test_token") as client:
-        result = await client.verify_connectivity()
+    result = await sonarqube_verify_connectivity("https://test.com", "test_token")
 
     assert result is False
 
@@ -39,8 +43,7 @@ async def test_sonarqube_verify_token_success():
         return_value=httpx.Response(200, json={"valid": True})
     )
 
-    async with SonarQubeClient(url="https://test.com", token="test_token") as client:
-        result = await client.verify_token()
+    result = await sonarqube_verify_token("https://test.com", "test_token")
 
     assert result is True
     assert respx.calls.call_count == 1
@@ -54,8 +57,7 @@ async def test_sonarqube_verify_token_failure():
         return_value=httpx.Response(200, json={"valid": False})
     )
 
-    async with SonarQubeClient(url="https://test.com", token="test_token") as client:
-        result = await client.verify_token()
+    result = await sonarqube_verify_token("https://test.com", "test_token")
 
     assert result is False
 
@@ -71,8 +73,9 @@ async def test_sonarqube_verify_organization_access_success():
         )
     )
 
-    async with SonarQubeClient(url="https://test.com", token="test_token") as client:
-        result = await client.verify_organization_access("test_org")
+    result = await sonarqube_verify_organization_access(
+        "https://test.com", "test_token", "test_org"
+    )
 
     assert result is True
     assert respx.calls.call_count == 1
@@ -86,8 +89,9 @@ async def test_sonarqube_verify_organization_access_not_found():
         return_value=httpx.Response(404)
     )
 
-    async with SonarQubeClient(url="https://test.com", token="test_token") as client:
-        result = await client.verify_organization_access("test_org")
+    result = await sonarqube_verify_organization_access(
+        "https://test.com", "test_token", "test_org"
+    )
 
     assert result is False
 
@@ -98,8 +102,7 @@ async def test_github_verify_token_success():
     """Test successful GitHub token verification."""
     respx.get("https://api.github.com/user").mock(return_value=httpx.Response(200))
 
-    async with GitHubClient(token="test_token") as client:
-        result = await client.verify_token()
+    result = await github_verify_token("test_token")
 
     assert result is True
     assert respx.calls.call_count == 1
@@ -113,8 +116,7 @@ async def test_github_get_user():
         return_value=httpx.Response(200, json={"login": "testuser", "id": 123})
     )
 
-    async with GitHubClient(token="test_token") as client:
-        user = await client.get_user()
+    user = await github_get_user("test_token")
 
     assert user["login"] == "testuser"
     assert user["id"] == 123
@@ -123,14 +125,8 @@ async def test_github_get_user():
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_base_client_retry_logic():
-    """Test retry logic in base client."""
-    from src.clients.base import BaseClient
-
-    class TestClient(BaseClient):
-        async def test_request(self):
-            return await self._request("GET", "/test")
-
+async def test_make_request_retry_logic():
+    """Test retry logic in make_request function."""
     respx.get("https://test.com/test").mock(
         side_effect=[
             httpx.Response(500),
@@ -139,8 +135,10 @@ async def test_base_client_retry_logic():
         ]
     )
 
-    async with TestClient(base_url="https://test.com", max_retries=3) as client:
-        response = await client.test_request()
-
-    assert response.status_code == 200
-    assert respx.calls.call_count == 3
+    client = create_http_client("https://test.com")
+    try:
+        response = await make_request(client, "GET", "/test", max_retries=3)
+        assert response.status_code == 200
+        assert respx.calls.call_count == 3
+    finally:
+        await client.aclose()
