@@ -12,8 +12,11 @@ from ...graphs.executor_graph import ExecutorState, GenerateWorkflow, create_exe
 from ...models.config import AgentConfig
 from ...models.repository import RepositoryInfo
 from ...models.result import ExecutionResult
+from ...utils.logging_config import setup_logging, get_logger
 from pydantic_graph import End
 from ...tools.repository_cloning import cleanup_repository
+
+logger = get_logger(__name__)
 
 
 @click.command()
@@ -42,14 +45,34 @@ from ...tools.repository_cloning import cleanup_repository
     default="text",
     help="Output format",
 )
+@click.option(
+    "--verbose",
+    "-v",
+    is_flag=True,
+    default=False,
+    help="Enable verbose logging",
+)
+@click.option(
+    "--log-level",
+    type=click.Choice(["DEBUG", "INFO", "WARNING", "ERROR"], case_sensitive=False),
+    default=None,
+    help="Set logging level explicitly",
+)
 def execute(
     repository: str,
     dry_run: bool,
     branch_name: str | None,
     update_existing: bool,
     output_format: str,
+    verbose: bool,
+    log_level: str | None,
 ) -> None:
     """Execute SonarQube integration for a repository."""
+    setup_logging(verbose=verbose, log_level=log_level)
+    logger.info(f"Starting execution for repository: {repository}")
+    logger.debug(f"Configuration: dry_run={dry_run}, branch_name={branch_name}, "
+                f"update_existing={update_existing}, output_format={output_format}")
+    
     config_obj = AgentConfig.from_env()
     asyncio.run(
         _execute_integration(
@@ -75,6 +98,7 @@ async def _execute_integration(
     import tempfile
 
     temp_dir = Path(tempfile.mkdtemp())
+    logger.debug(f"Created temporary directory: {temp_dir}")
 
     try:
         repo_info = RepositoryInfo(
@@ -84,6 +108,7 @@ async def _execute_integration(
             default_branch="main",
             ci_provider="github",
         )
+        logger.info(f"Analyzing repository: {repo_info.full_name}")
 
         clone_path = temp_dir / repo_info.name
 
@@ -93,16 +118,25 @@ async def _execute_integration(
             temp_dir,
             config,
         )
+        logger.info(f"Repository analysis completed: {repository_context.full_name}")
+        logger.debug(f"Languages: {repository_context.languages}, "
+                    f"Build systems: {repository_context.build_systems}")
 
+        logger.info("Creating integration strategy")
         strategy = await create_strategy(repository_context, config)
+        logger.info(f"Strategy created: scanner={strategy.scanner_type}, "
+                    f"project_key={strategy.project_key}, confidence={strategy.confidence_score:.2f}")
 
         if dry_run:
+            logger.info("Dry run mode - generating preview only")
             from ...tools.dry_run import preview_execution
 
             preview = preview_execution(strategy, repository_context)
+            logger.debug(f"Preview: branch={preview.branch_name}, pr_title={preview.pr_title}")
             _output_preview(preview, output_format)
             return
 
+        logger.info("Executing integration workflow")
         graph = create_executor_graph()
         state = ExecutorState(
             strategy=strategy,
@@ -116,15 +150,24 @@ async def _execute_integration(
         result = await graph.run(node=GenerateWorkflow(), state=state)
 
         if isinstance(result, End) and isinstance(result.output, ExecutionResult):
+            if result.output.success:
+                logger.info("Execution completed successfully")
+                if result.output.pr_url:
+                    logger.info(f"Pull request created: {result.output.pr_url}")
+            else:
+                logger.error(f"Execution failed: {', '.join(result.output.errors)}")
             _output_result(result.output, output_format)
         else:
+            logger.error("Execution failed: Unexpected result type")
             click.echo("Execution failed: Unexpected result type", err=True)
     except Exception as e:
+        logger.exception(f"Error during execution: {e}")
         click.echo(f"Error: {e}", err=True)
         if output_format == "json":
             click.echo(json.dumps({"success": False, "error": str(e)}))
     finally:
         if temp_dir.exists():
+            logger.debug(f"Cleaning up temporary directory: {temp_dir}")
             cleanup_repository(temp_dir)
 
 

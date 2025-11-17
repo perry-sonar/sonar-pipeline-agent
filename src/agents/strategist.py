@@ -5,10 +5,13 @@ from pydantic_ai import Agent
 from ..models.config import AgentConfig
 from ..models.repository import RepositoryContext
 from ..models.strategy import ExpertResponse, SonarQubeStrategy
+from ..utils.logging_config import get_logger
 from ..tools.project_key_generation import generate_project_key
 from ..tools.scanner_selection import select_scanner
 from ..tools.scanner_validation import validate_scanner_choice
 from .expert import consult_expert
+
+logger = get_logger(__name__)
 
 
 def create_strategist_agent(config: AgentConfig) -> Agent[str, SonarQubeStrategy]:
@@ -47,20 +50,30 @@ async def create_strategy(
     force_expert_consultation: bool = False,
 ) -> SonarQubeStrategy:
     """Create SonarQube integration strategy."""
+    logger.info(f"Creating strategy for repository: {context.full_name}")
+    logger.debug(f"Languages: {context.languages}, Build systems: {context.build_systems}, "
+                f"Force expert consultation: {force_expert_consultation}")
+    
     agent = create_strategist_agent(config)
     
     prompt = _format_strategy_prompt(context, force_expert_consultation)
+    logger.debug("Running strategist agent")
     result = await agent.run(prompt, deps=config)
     
     strategy = result.output
+    logger.info(f"Strategy created: scanner={strategy.scanner_type}, "
+               f"project_key={strategy.project_key}, confidence={strategy.confidence_score:.2f}")
     
     if force_expert_consultation or strategy.confidence_score < 0.7:
+        logger.info(f"Consulting expert agent (force={force_expert_consultation}, "
+                   f"confidence={strategy.confidence_score:.2f})")
         expert_response = await consult_expert(
             f"Review this strategy for {context.full_name}: {strategy.scanner_type}. Provide recommendations.",
             config,
             context,
         )
         strategy.expert_consultations.append(expert_response)
+        logger.info("Expert consultation completed")
     
     return strategy
 

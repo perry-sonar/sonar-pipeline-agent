@@ -2,6 +2,12 @@ from .base import create_http_client, make_request
 import httpx
 
 
+def _get_logger():
+    """Lazy import to avoid circular dependency."""
+    from ..utils.logging_config import get_logger
+    return get_logger(__name__)
+
+
 async def verify_connectivity(url: str, token: str) -> bool:
     """Verify SonarQube connectivity."""
     client = create_http_client(url, token)
@@ -77,6 +83,8 @@ async def create_project(
     url: str, token: str, project_key: str, name: str, organization: str
 ) -> bool:
     """Create SonarQube project."""
+    logger = _get_logger()
+    logger.info(f"Creating SonarQube project: {project_key} ({name}) in organization {organization}")
     client = create_http_client(url, token)
     try:
         response = await make_request(
@@ -89,14 +97,22 @@ async def create_project(
                 "organization": organization,
             },
         )
-        return response.status_code in (200, 201)
+        success = response.status_code in (200, 201)
+        if success:
+            logger.info(f"Project {project_key} created successfully")
+        else:
+            logger.warning(f"Project creation returned status {response.status_code}")
+        return success
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 400:
             data = e.response.json()
             if "already exists" in str(data).lower():
+                logger.info(f"Project {project_key} already exists")
                 return True
+        logger.error(f"HTTP error creating project: {e.response.status_code}")
         return False
-    except Exception:
+    except Exception as e:
+        logger.exception(f"Exception creating project: {e}")
         return False
     finally:
         await client.aclose()

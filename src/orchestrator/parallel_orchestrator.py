@@ -5,6 +5,7 @@ from typing import Callable, Awaitable
 
 from ..models.config import AgentConfig
 from ..models.result import IntegrationResult
+from ..utils.logging_config import get_logger
 from ..utils.parallel import process_items_parallel
 from ..utils.error_handling import handle_parallel_error
 from ..utils.progress import (
@@ -12,6 +13,8 @@ from ..utils.progress import (
     report_progress_update,
     report_progress_complete,
 )
+
+logger = get_logger(__name__)
 
 
 def _create_counter() -> tuple[Callable[[], int], Callable[[], None]]:
@@ -41,6 +44,10 @@ async def process_repositories_parallel(
 ) -> list[IntegrationResult]:
     """Process multiple repositories in parallel with progress reporting."""
     total = len(repositories)
+    logger.info(f"Starting parallel processing of {total} repositories")
+    logger.debug(f"Configuration: max_parallel_workers={config.max_parallel_workers}, "
+                f"enable_parallel={config.enable_parallel}, quiet={quiet}")
+    
     report_progress_start(total, quiet=quiet)
 
     get_count, increment = _create_counter()
@@ -48,6 +55,7 @@ async def process_repositories_parallel(
     async def process_with_progress(repo: str) -> IntegrationResult:
         """Process repository with progress reporting."""
         try:
+            logger.debug(f"Starting processing: {repo}")
             report_progress_update(
                 current=get_count(),
                 total=total,
@@ -58,6 +66,11 @@ async def process_repositories_parallel(
             )
             result = await processor(repo)
             increment()
+            if result.success:
+                logger.info(f"Completed successfully: {repo}")
+            else:
+                logger.warning(f"Completed with errors: {repo} - {', '.join(result.errors)}")
+            
             report_progress_update(
                 current=get_count(),
                 total=total,
@@ -68,6 +81,7 @@ async def process_repositories_parallel(
             )
             return result
         except Exception as e:
+            logger.exception(f"Exception processing {repo}: {e}")
             error_result = handle_parallel_error(repo, e)
             increment()
             report_progress_update(
@@ -87,6 +101,10 @@ async def process_repositories_parallel(
         error_handler=handle_parallel_error,
     )
 
+    successful = sum(1 for r in results if r.success)
+    failed = len(results) - successful
+    logger.info(f"Parallel processing completed: {successful} successful, {failed} failed out of {total}")
+    
     report_progress_complete(len(results), total, quiet=quiet)
     return results
 

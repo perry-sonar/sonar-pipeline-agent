@@ -6,12 +6,15 @@ from ..models.config import AgentConfig
 from ..models.repository import RepositoryContext
 from ..models.result import ExecutionResult
 from ..models.strategy import SonarQubeStrategy
+from ..utils.logging_config import get_logger
 from ..tools.branch_management import ensure_branch_exists, generate_branch_name
 from ..tools.file_management import create_workflow_file
 from ..tools.pr_management import create_or_update_pr, generate_pr_description, generate_pr_title
 from ..tools.secret_management import ensure_secret_exists
 from ..tools.workflow_generator import generate_workflow
 from ..tools.yaml_validation import validate_workflow_yaml
+
+logger = get_logger(__name__)
 
 
 def create_executor_agent(config: AgentConfig) -> Agent[str, ExecutionResult]:
@@ -61,10 +64,15 @@ async def execute_strategy(
     update_existing: bool = False,
 ) -> ExecutionResult:
     """Execute integration strategy."""
+    logger.info(f"Executing strategy for repository: {context.full_name}")
+    logger.debug(f"Dry run: {dry_run}, Branch name: {branch_name}, Update existing: {update_existing}")
+    
     if dry_run:
+        logger.info("Dry run mode - generating preview")
         from ..tools.dry_run import preview_execution
 
         preview = preview_execution(strategy, context)
+        logger.debug(f"Preview generated: branch={preview.branch_name}")
         return ExecutionResult(
             success=True,
             branch_name=preview.branch_name,
@@ -77,24 +85,34 @@ async def execute_strategy(
     final_branch_name: str | None = None
 
     try:
+        logger.info("Generating workflow content")
         workflow_content = generate_workflow(strategy, context)
+        logger.debug(f"Workflow generated ({len(workflow_content)} characters)")
 
+        logger.info("Validating workflow YAML")
         is_valid, validation_error = validate_workflow_yaml(workflow_content)
         if not is_valid:
+            logger.error(f"Workflow validation failed: {validation_error}")
             errors.append(f"Invalid workflow YAML: {validation_error}")
             return ExecutionResult(success=False, errors=errors)
 
+        logger.info("Workflow validation passed")
         final_branch_name = branch_name or generate_branch_name(context.name)
+        logger.info(f"Using branch name: {final_branch_name}")
 
+        logger.info(f"Creating branch: {final_branch_name}")
         branch_created = await ensure_branch_exists(
             config.github_token,
             context.full_name,
             final_branch_name,
         )
         if not branch_created:
+            logger.error("Failed to create branch")
             errors.append("Failed to create branch")
             return ExecutionResult(success=False, errors=errors, branch_name=final_branch_name)
+        logger.info("Branch created successfully")
 
+        logger.info("Creating workflow file")
         file_created = await create_workflow_file(
             config.github_token,
             context.full_name,
@@ -102,6 +120,7 @@ async def execute_strategy(
             final_branch_name,
         )
         if not file_created:
+            logger.error("Failed to create workflow file")
             errors.append("Failed to create workflow file")
             return ExecutionResult(
                 success=False,
@@ -109,7 +128,9 @@ async def execute_strategy(
                 branch_name=final_branch_name,
                 workflow_path=".github/workflows/sonarcloud.yml",
             )
+        logger.info("Workflow file created successfully")
 
+        logger.info("Ensuring SONAR_TOKEN secret exists")
         secret_created = await ensure_secret_exists(
             config.github_token,
             context.full_name,
@@ -117,11 +138,17 @@ async def execute_strategy(
             config.sonar_token,
         )
         if not secret_created:
+            logger.warning("Failed to create SONAR_TOKEN secret")
             errors.append("Failed to create SONAR_TOKEN secret")
+        else:
+            logger.info("SONAR_TOKEN secret ensured")
 
+        logger.info("Generating PR title and description")
         pr_title = generate_pr_title(context, strategy)
         pr_description = generate_pr_description(context, strategy)
+        logger.debug(f"PR title: {pr_title}")
 
+        logger.info(f"Creating pull request (update_existing={update_existing})")
         pr_url = await create_or_update_pr(
             config.github_token,
             context.full_name,
@@ -131,16 +158,26 @@ async def execute_strategy(
             update_existing,
         )
         if not pr_url:
+            logger.error("Failed to create pull request")
             errors.append("Failed to create pull request")
+        else:
+            logger.info(f"Pull request created: {pr_url}")
 
+        success = len(errors) == 0
+        if success:
+            logger.info("Execution completed successfully")
+        else:
+            logger.error(f"Execution completed with errors: {', '.join(errors)}")
+        
         return ExecutionResult(
-            success=len(errors) == 0,
+            success=success,
             pr_url=pr_url,
             branch_name=final_branch_name,
             workflow_path=".github/workflows/sonarcloud.yml",
             errors=errors,
         )
     except Exception as e:
+        logger.exception(f"Execution failed with exception: {e}")
         errors.append(f"Execution failed: {e}")
         return ExecutionResult(
             success=False,

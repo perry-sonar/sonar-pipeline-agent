@@ -5,12 +5,15 @@ from pydantic_ai import Agent
 from ..models.config import AgentConfig
 from ..models.repository import RepositoryContext
 from ..models.strategy import ExpertResponse
+from ..utils.logging_config import get_logger
 from ..tools.expert_knowledge import (
     get_best_practices,
     search_documentation,
     troubleshoot_error,
 )
 from ..tools.scanner_validation import validate_scanner_choice
+
+logger = get_logger(__name__)
 
 
 def create_expert_agent(config: AgentConfig) -> Agent[str, ExpertResponse]:
@@ -39,10 +42,19 @@ async def consult_expert(
     context: RepositoryContext | None = None,
 ) -> ExpertResponse:
     """Consult Expert Agent with a question."""
+    logger.info("Consulting expert agent")
+    logger.debug(f"Question: {question[:200]}")
+    if context:
+        logger.debug(f"Repository context: {context.full_name}")
+    
     agent = create_expert_agent(config)
     deps = context.full_name if context else None
     result = await agent.run(question, deps=deps)
-    return result.output
+    
+    response = result.output
+    logger.info(f"Expert consultation completed: confidence={response.confidence_score:.2f}, "
+               f"recommendations={len(response.recommendations)}")
+    return response
 
 
 def _format_model_string(config: AgentConfig) -> str:

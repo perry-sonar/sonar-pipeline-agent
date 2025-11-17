@@ -2,6 +2,12 @@ from typing import Any
 from .base import create_http_client, make_request
 
 
+def _get_logger():
+    """Lazy import to avoid circular dependency."""
+    from ..utils.logging_config import get_logger
+    return get_logger(__name__)
+
+
 async def verify_token(token: str) -> bool:
     """Verify GitHub token authentication."""
     client = create_http_client("https://api.github.com", token)
@@ -144,6 +150,8 @@ async def create_branch(
     base_branch: str = "main",
 ) -> bool:
     """Create a new branch from base branch."""
+    logger = _get_logger()
+    logger.debug(f"Creating branch {branch_name} in {repo} from {base_branch}")
     client = create_http_client("https://api.github.com", token)
     try:
         base_ref_response = await make_request(
@@ -152,9 +160,11 @@ async def create_branch(
             f"/repos/{repo}/git/ref/heads/{base_branch}",
         )
         if base_ref_response.status_code != 200:
+            logger.error(f"Failed to get base branch {base_branch}: status {base_ref_response.status_code}")
             return False
 
         base_sha = base_ref_response.json()["object"]["sha"]
+        logger.debug(f"Base branch SHA: {base_sha}")
 
         create_response = await make_request(
             client,
@@ -162,8 +172,14 @@ async def create_branch(
             f"/repos/{repo}/git/refs",
             json={"ref": f"refs/heads/{branch_name}", "sha": base_sha},
         )
-        return create_response.status_code == 201
-    except Exception:
+        success = create_response.status_code == 201
+        if success:
+            logger.info(f"Branch {branch_name} created successfully")
+        else:
+            logger.error(f"Failed to create branch: status {create_response.status_code}")
+        return success
+    except Exception as e:
+        logger.exception(f"Exception creating branch: {e}")
         return False
     finally:
         await client.aclose()
@@ -224,6 +240,8 @@ async def create_file(
     message: str,
 ) -> bool:
     """Create or update file in repository."""
+    logger = _get_logger()
+    logger.debug(f"Creating/updating file {path} in {repo} on branch {branch}")
     client = create_http_client("https://api.github.com", token)
     try:
         import base64
@@ -232,6 +250,7 @@ async def create_file(
 
         existing_file = None
         if await file_exists(token, repo, path, branch):
+            logger.debug(f"File {path} already exists, will update")
             file_response = await make_request(
                 client,
                 "GET",
@@ -240,6 +259,8 @@ async def create_file(
             )
             if file_response.status_code == 200:
                 existing_file = file_response.json()
+        else:
+            logger.debug(f"File {path} does not exist, will create")
 
         payload: dict[str, Any] = {
             "message": message,
@@ -256,8 +277,14 @@ async def create_file(
             f"/repos/{repo}/contents/{path}",
             json=payload,
         )
-        return response.status_code in (200, 201)
-    except Exception:
+        success = response.status_code in (200, 201)
+        if success:
+            logger.info(f"File {path} {'updated' if existing_file else 'created'} successfully")
+        else:
+            logger.error(f"Failed to create/update file: status {response.status_code}")
+        return success
+    except Exception as e:
+        logger.exception(f"Exception creating/updating file: {e}")
         return False
     finally:
         await client.aclose()
@@ -359,6 +386,8 @@ async def create_pull_request(
     base: str,
 ) -> str | None:
     """Create pull request."""
+    logger = _get_logger()
+    logger.info(f"Creating pull request: {title} ({head} -> {base})")
     client = create_http_client("https://api.github.com", token)
     try:
         response = await make_request(
@@ -374,9 +403,13 @@ async def create_pull_request(
         )
         if response.status_code == 201:
             pr_data = response.json()
-            return pr_data.get("html_url")
+            pr_url = pr_data.get("html_url")
+            logger.info(f"Pull request created: {pr_url}")
+            return pr_url
+        logger.error(f"Failed to create pull request: status {response.status_code}")
         return None
-    except Exception:
+    except Exception as e:
+        logger.exception(f"Exception creating pull request: {e}")
         return None
     finally:
         await client.aclose()
