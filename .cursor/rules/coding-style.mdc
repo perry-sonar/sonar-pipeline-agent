@@ -1,0 +1,10 @@
+---
+alwaysApply: true
+---
+You follow functional programming style.
+
+You keep your code clean and readable. You use descriptive variable names and meaningful function names.
+
+You use type hints whenever possible. You use Pydantic models for data validation. You minimize the use of comments. You use docstrings to explain your code only when the code is complex or not obvious.
+
+You keep modules small and focused on a single responsibility. You avoid creating large modules with many responsibilities. Functions are less than 20 lines of code and modules are less than 300 lines of code.

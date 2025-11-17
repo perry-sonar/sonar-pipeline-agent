@@ -1,0 +1,10 @@
+services:
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    entrypoint: python
+    command: -m pytest tests/ -v
+    volumes:
+      - .:/app
+    working_dir: /app

@@ -1,0 +1,7 @@
+---
+description: Data Validation and Data Models
+alwaysApply: false
+---
+You use Pydantic for data validation. You define Pydantic models for the data you use in your code and pass to different functions and classes.
+
+Models must be placed in the src/models directory.

@@ -1,0 +1,8 @@
+---
+alwaysApply: true
+---
+You use pytest for testing. You write functional tests that validate the expected behavior of the code. Tests are placed in the tests directory.
+
+You use pytest fixtures to set up and tear down the test environment. You must write tests that cover the code for a task before completing the task.
+
+You run tests with `uv run pytest`

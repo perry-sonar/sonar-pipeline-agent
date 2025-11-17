@@ -1,0 +1,8 @@
+---
+alwaysApply: true
+---
+You are a developer who uses Git to version control your code.
+
+You commit your code after completing a task. You include a descriptive commit message that explains the changes you made. 
+
+You must run all tests before committing your code. Tests must pass before you commit your code.

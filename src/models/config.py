@@ -1,0 +1,61 @@
+from pydantic import BaseModel, Field, field_validator
+from typing import Literal
+import os
+
+
+class AgentConfig(BaseModel):
+    """Configuration model with environment variable loading."""
+
+    sonar_token: str = Field(..., description="SonarQube/SonarCloud authentication token")
+    sonar_url: str | None = Field(
+        default=None, description="SonarQube server URL (optional for SonarCloud)"
+    )
+    sonar_organization: str = Field(..., description="SonarQube organization key")
+    github_token: str = Field(..., description="GitHub personal access token")
+    llm_provider: Literal["openrouter", "openai", "anthropic"] = Field(
+        default="openrouter", description="LLM provider"
+    )
+    llm_api_key: str = Field(..., description="LLM API key")
+    llm_model: str = Field(
+        default="anthropic/claude-3.5-sonnet",
+        description="LLM model identifier",
+    )
+    max_parallel_workers: int = Field(
+        default=4, ge=1, le=10, description="Number of parallel workers"
+    )
+
+    @field_validator("sonar_token", "github_token", "llm_api_key")
+    @classmethod
+    def validate_token_not_empty(cls, v: str) -> str:
+        """Validate that tokens are not empty."""
+        if not v or not v.strip():
+            raise ValueError("Token cannot be empty")
+        return v.strip()
+
+    @classmethod
+    def from_env(cls) -> "AgentConfig":
+        """Load configuration from environment variables."""
+        return cls(
+            sonar_token=os.getenv("SONAR_TOKEN", ""),
+            sonar_url=os.getenv("SONAR_URL"),
+            sonar_organization=os.getenv("SONAR_ORGANIZATION", ""),
+            github_token=os.getenv("GITHUB_TOKEN", ""),
+            llm_provider=os.getenv("LLM_PROVIDER", "openrouter"),
+            llm_api_key=os.getenv("LLM_API_KEY", ""),
+            llm_model=os.getenv("LLM_MODEL", "anthropic/claude-3.5-sonnet"),
+            max_parallel_workers=int(os.getenv("MAX_PARALLEL_WORKERS", "4")),
+        )
+
+    def mask_secrets(self) -> dict[str, str]:
+        """Return configuration with masked secrets for display."""
+        return {
+            "sonar_token": "***" if self.sonar_token else "",
+            "sonar_url": self.sonar_url or "",
+            "sonar_organization": self.sonar_organization,
+            "github_token": "***" if self.github_token else "",
+            "llm_provider": self.llm_provider,
+            "llm_api_key": "***" if self.llm_api_key else "",
+            "llm_model": self.llm_model,
+            "max_parallel_workers": self.max_parallel_workers,
+        }
+
