@@ -22,7 +22,14 @@ uv pip install -e ".[dev]"
 
 ## Configuration
 
-All configuration is done via environment variables:
+All configuration is done via environment variables. For docker-compose usage, create a `.env` file in the project root:
+
+```bash
+cp .env.example .env
+# Then edit .env with your actual credentials
+```
+
+Required environment variables:
 
 - `SONAR_TOKEN`: SonarQube/SonarCloud authentication token (required)
 - `SONAR_URL`: SonarQube server URL (optional, defaults to SonarCloud)
@@ -86,6 +93,19 @@ Or using docker-compose:
 
 ```bash
 docker-compose run --rm test
+```
+
+### Using docker-compose for CLI commands
+
+When using `docker-compose run`, ensure you have a `.env` file with all required environment variables:
+
+```bash
+# Create .env file from template (if .env.example exists)
+cp .env.example .env
+# Edit .env with your credentials
+
+# Then run commands
+docker-compose run --rm cli pipeline <repository> --update-existing --enable-remediation
 ```
 
 ## Development

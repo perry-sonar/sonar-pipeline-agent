@@ -27,3 +27,4 @@ def config(output_format: str) -> None:
         sys.exit(1)
 
 
+

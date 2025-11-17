@@ -1,6 +1,6 @@
 """Workflow generator for SonarQube integration."""
 
-from typing import Optional
+from typing import Optional, Any
 
 from ..models.repository import RepositoryContext
 from ..models.strategy import SonarQubeStrategy
@@ -11,19 +11,18 @@ from .workflow_templates import (
     generate_nodejs_workflow,
 )
 from .template_reuse import get_template_for_context
-from ..learning import TemplateStorage
 
 
 def generate_workflow(
     strategy: SonarQubeStrategy,
     context: RepositoryContext,
     use_templates: bool = True,
-    template_storage: Optional[TemplateStorage] = None,
+    backend: Optional[dict[str, Any]] = None,
 ) -> str:
     """Generate GitHub Actions workflow YAML for SonarQube integration."""
     if use_templates:
         template_content = get_template_for_context(
-            context, strategy, template_storage, use_templates=True
+            context, strategy, backend, use_templates=True
         )
         if template_content:
             return template_content

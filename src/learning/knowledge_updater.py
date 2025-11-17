@@ -1,68 +1,57 @@
 """Knowledge base updater."""
 
+from typing import Optional, Any
+
 from ..models.result import IntegrationResult, ExecutionResult
 from ..models.repository import RepositoryContext
 from ..models.strategy import SonarQubeStrategy
-from .insight_storage import InsightStorage
-from .template_storage import TemplateStorage
-from .success_tracking import SuccessTracker
+from .insight_storage import save_insight
+from .template_storage import save_template
+from .success_tracking import record_success, record_failure
 
 
-class KnowledgeUpdater:
-    """Update knowledge base with new patterns."""
+def update_knowledge_from_result(
+    result: ExecutionResult | IntegrationResult,
+    context: RepositoryContext,
+    strategy: SonarQubeStrategy | None = None,
+    workflow_content: str | None = None,
+    iterations: int = 0,
+    backend: Optional[dict[str, Any]] = None,
+) -> None:
+    """Update knowledge base from integration result."""
+    repository_type = _derive_repository_type(context)
+    scanner_type = strategy.scanner_type if strategy else "unknown"
 
-    def __init__(
-        self,
-        insight_storage: InsightStorage | None = None,
-        template_storage: TemplateStorage | None = None,
-        success_tracker: SuccessTracker | None = None,
-    ):
-        """Initialize knowledge updater."""
-        self.insight_storage = insight_storage or InsightStorage()
-        self.template_storage = template_storage or TemplateStorage()
-        self.success_tracker = success_tracker or SuccessTracker()
-
-    def update_from_result(
-        self,
-        result: ExecutionResult | IntegrationResult,
-        context: RepositoryContext,
-        strategy: SonarQubeStrategy | None = None,
-        workflow_content: str | None = None,
-        iterations: int = 0,
-    ) -> None:
-        """Update knowledge base from integration result."""
-        repository_type = _derive_repository_type(context)
-        scanner_type = strategy.scanner_type if strategy else "unknown"
-
-        if isinstance(result, ExecutionResult) and result.success:
-            if workflow_content and strategy:
-                template = _create_template_from_result(
-                    result, context, strategy, workflow_content
-                )
-                self.template_storage.save_template(template)
-
-            self.success_tracker.record_success(repository_type, scanner_type, iterations)
-        else:
-            errors = result.errors if hasattr(result, "errors") else []
-            self.success_tracker.record_failure(
-                repository_type, scanner_type, "; ".join(errors), iterations
+    if isinstance(result, ExecutionResult) and result.success:
+        if workflow_content and strategy:
+            template = _create_template_from_result(
+                result, context, strategy, workflow_content
             )
+            save_template(template, backend)
 
-        insight = _create_insight_from_result(result, context, strategy)
-        self.insight_storage.save_insight(insight)
+        record_success(repository_type, scanner_type, backend, iterations)
+    else:
+        errors = result.errors if hasattr(result, "errors") else []
+        record_failure(
+            repository_type, scanner_type, "; ".join(errors), backend, iterations
+        )
 
-    def extract_patterns(
-        self, result: IntegrationResult | ExecutionResult
-    ) -> list[str]:
-        """Extract patterns from result."""
-        patterns = []
-        if result.success:
-            patterns.append("Successful integration")
-        else:
-            errors = result.errors if hasattr(result, "errors") else []
-            for error in errors:
-                patterns.append(f"Failure: {error}")
-        return patterns
+    insight = _create_insight_from_result(result, context, strategy)
+    save_insight(insight, backend)
+
+
+def extract_patterns(
+    result: IntegrationResult | ExecutionResult
+) -> list[str]:
+    """Extract patterns from result."""
+    patterns = []
+    if result.success:
+        patterns.append("Successful integration")
+    else:
+        errors = result.errors if hasattr(result, "errors") else []
+        for error in errors:
+            patterns.append(f"Failure: {error}")
+    return patterns
 
 
 def _derive_repository_type(context: RepositoryContext) -> str:
@@ -84,6 +73,7 @@ def _create_template_from_result(
 ) -> "WorkflowTemplate":
     """Create template from successful result."""
     from .template_capture import capture_successful_template
+    from ..models.learning import WorkflowTemplate
 
     return capture_successful_template(result, context, strategy, workflow_content)
 

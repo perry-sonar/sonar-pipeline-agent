@@ -2,14 +2,13 @@
 
 import click
 
-from ...learning import SuccessTracker
+from ...learning import get_all_statistics
 
 
 @click.command("statistics")
 def statistics() -> None:
     """Show success statistics."""
-    tracker = SuccessTracker()
-    all_stats = tracker.get_all_statistics()
+    all_stats = get_all_statistics()
 
     if not all_stats:
         click.echo("No statistics available.")

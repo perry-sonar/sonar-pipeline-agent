@@ -3,7 +3,7 @@
 import click
 from datetime import datetime
 
-from ...learning import TemplateStorage
+from ...learning import list_templates as get_templates, get_template
 from ...models.learning import WorkflowTemplate
 
 
@@ -17,8 +17,7 @@ def templates() -> None:
 @click.option("--scanner-type", help="Filter by scanner type")
 def list_templates(scanner_type: str | None) -> None:
     """List stored templates."""
-    storage = TemplateStorage()
-    all_templates = storage.list_templates()
+    all_templates = get_templates()
 
     if scanner_type:
         all_templates = [
@@ -53,8 +52,7 @@ def list_templates(scanner_type: str | None) -> None:
 @click.argument("template_id")
 def show_template(template_id: str) -> None:
     """Show template details."""
-    storage = TemplateStorage()
-    template = storage.get_template(template_id)
+    template = get_template(template_id)
 
     if not template:
         click.echo(f"Template {template_id} not found.")
@@ -84,8 +82,7 @@ def delete_template(template_id: str) -> None:
     """Delete a template."""
     from ...learning.storage_paths import get_template_file
 
-    storage = TemplateStorage()
-    template = storage.get_template(template_id)
+    template = get_template(template_id)
 
     if not template:
         click.echo(f"Template {template_id} not found.")

@@ -13,6 +13,7 @@ from .commands.strategy import strategy
 from .commands.templates import templates
 from .commands.insights import insights
 from .commands.statistics import statistics
+from .commands.pipeline import pipeline
 
 
 @click.group()
@@ -33,6 +34,7 @@ cli.add_command(remediate)
 cli.add_command(templates)
 cli.add_command(insights)
 cli.add_command(statistics)
+cli.add_command(pipeline)
 
 
 if __name__ == "__main__":

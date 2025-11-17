@@ -1,23 +1,23 @@
 """Template matching logic."""
 
-from typing import Optional
+from typing import Optional, Any
 
 from ..models.learning import WorkflowTemplate
 from ..models.repository import RepositoryContext
-from .template_storage import TemplateStorage
+from .template_storage import find_similar_templates
 from .similarity import calculate_similarity
 
 
 def find_matching_template(
     context: RepositoryContext,
     scanner_type: str,
-    storage: TemplateStorage,
+    backend: Optional[dict[str, Any]] = None,
     min_similarity: float = 0.7,
     min_success_rate: float = 0.8,
 ) -> Optional[WorkflowTemplate]:
     """Find matching template for repository context."""
-    similar_templates = storage.find_similar_templates(
-        context, scanner_type, min_similarity=min_similarity
+    similar_templates = find_similar_templates(
+        context, scanner_type, backend, min_similarity=min_similarity
     )
 
     if not similar_templates:

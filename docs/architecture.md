@@ -1,10 +1,10 @@
 # Architecture Document
 ## SonarQube Pipeline Agent
 
-**Version:** 1.5  
+**Version:** 1.6  
 **Date:** December 2024  
 **Status:** Active Development  
-**Current Milestone:** Milestone 5 - Pipeline Remediation
+**Current Milestone:** Milestone 7 - Learning System
 
 ---
 
@@ -43,14 +43,14 @@ The SonarQube Pipeline Agent is a multi-agent orchestration system built using *
 
 ## Implementation Status
 
-### Current Implementation (Milestone 5 - Pipeline Remediation)
+### Current Implementation (Milestone 7 - Learning System)
 
 **Implemented Components:**
-- ✅ **CLI Interface**: Click-based CLI with `config`, `preflight`, `discover`, `analyze`, `strategy`, `execute`, `remediate`, and `integrate` commands
+- ✅ **CLI Interface**: Click-based CLI with `config`, `preflight`, `discover`, `analyze`, `strategy`, `execute`, `remediate`, `integrate`, `templates`, `insights`, and `statistics` commands
 - ✅ **Configuration Management**: `AgentConfig` model with environment variable loading and validation
 - ✅ **API Clients**: HTTP clients for GitHub and SonarQube with retry logic and workflow monitoring
 - ✅ **Preflight Checks**: Comprehensive validation of connectivity and authentication
-- ✅ **Data Models**: Core Pydantic models (`AgentConfig`, `RepositoryContext`, `RepositoryInfo`, `SonarQubeStrategy`, `ExpertResponse`, `WorkflowStructure`, `PreflightResult`, `IntegrationResult`, `ExecutionResult`, `ExecutionPreview`, `FailureType`, `FailureAnalysis`, `WorkflowFix`, `RemediationPlan`, `RemediationResult`, `PipelineStatus`, `ProgressUpdate`, `ExecutionStatistics`, `ExecutionSummary`)
+- ✅ **Data Models**: Core Pydantic models (`AgentConfig`, `RepositoryContext`, `RepositoryInfo`, `SonarQubeStrategy`, `ExpertResponse`, `WorkflowStructure`, `PreflightResult`, `IntegrationResult`, `ExecutionResult`, `ExecutionPreview`, `FailureType`, `FailureAnalysis`, `WorkflowFix`, `RemediationPlan`, `RemediationResult`, `PipelineStatus`, `ProgressUpdate`, `ExecutionStatistics`, `ExecutionSummary`, `WorkflowTemplate`, `IntegrationInsight`, `Pattern`, `SuccessStatistics`)
 - ✅ **Repository Discovery**: GitHub organization/user repository discovery with SonarQube integration filtering
 - ✅ **Scanner Agent**: Full repository analysis agent with comprehensive analysis capabilities
 - ✅ **Scanner Graph**: pydantic-graph based workflow for repository analysis
@@ -72,6 +72,8 @@ The SonarQube Pipeline Agent is a multi-agent orchestration system built using *
 - ✅ **Orchestrator Module**: Parallel orchestrator with progress reporting and result aggregation
 - ✅ **Output Formatters**: JSON and Markdown output formatters with comprehensive execution summaries
 - ✅ **Utility Modules**: Error handling, parallel processing, progress reporting, statistics calculation, semaphore management
+- ✅ **Learning System**: Template storage and reuse, insight storage, success tracking, knowledge base updates, template matching and similarity calculation
+- ✅ **Learning Orchestrator**: Integration of learning system into workflow execution
 - ✅ **Docker Setup**: Containerization with Dockerfile
 
 **Module Structure (Current):**
@@ -81,7 +83,8 @@ src/
 │   ├── config.py        # AgentConfig ✅
 │   ├── repository.py    # RepositoryContext, RepositoryInfo, ExecutorState, RemediationState ✅
 │   ├── strategy.py      # SonarQubeStrategy (full), ExpertResponse, WorkflowStructure ✅
-│   └── result.py        # PreflightResult, IntegrationResult, ExecutionResult, ExecutionPreview, FailureType, FailureAnalysis, WorkflowFix, RemediationPlan, RemediationResult, PipelineStatus, ProgressUpdate, ExecutionStatistics, ExecutionSummary ✅
+│   ├── result.py        # PreflightResult, IntegrationResult, ExecutionResult, ExecutionPreview, FailureType, FailureAnalysis, WorkflowFix, RemediationPlan, RemediationResult, PipelineStatus, ProgressUpdate, ExecutionStatistics, ExecutionSummary ✅
+│   └── learning.py      # WorkflowTemplate, IntegrationInsight, Pattern, SuccessStatistics ✅
 ├── clients/              # API clients ✅
 │   ├── base.py          # HTTP client utilities with retry ✅
 │   ├── github.py         # GitHub API client (extended: branches, files, secrets, PRs, workflow runs, job logs) ✅
@@ -113,8 +116,9 @@ src/
 │   ├── project_key_generation.py   # Project key generation ✅
 │   ├── sonarqube_project.py        # SonarQube project management ✅
 │   ├── expert_knowledge.py         # Expert knowledge RAG system ✅
-│   ├── workflow_generator.py       # Workflow generation ✅
+│   ├── workflow_generator.py       # Workflow generation with template reuse ✅
 │   ├── workflow_templates.py       # Workflow templates (dotnet, maven, nodejs, cli) ✅
+│   ├── template_reuse.py           # Template reuse tools ✅
 │   ├── yaml_validation.py          # YAML validation ✅
 │   ├── branch_management.py        # Branch creation and management ✅
 │   ├── file_management.py          # Workflow file creation ✅
@@ -132,7 +136,8 @@ src/
 │   └── wait_calculation.py         # Wait time calculation for polling ✅
 ├── orchestrator/         # Orchestration components ✅
 │   ├── parallel_orchestrator.py    # Parallel repository processing with progress ✅
-│   └── result_aggregator.py        # Thread-safe result aggregation ✅
+│   ├── result_aggregator.py        # Thread-safe result aggregation ✅
+│   └── learning_orchestrator.py    # Learning system integration ✅
 ├── output/               # Output formatting ✅
 │   ├── formatters.py     # Output formatter factory ✅
 │   ├── json_formatter.py # JSON output formatter ✅
@@ -141,6 +146,17 @@ src/
 ├── knowledge/            # Knowledge base ✅
 │   ├── best_practices.md # Best practices documentation ✅
 │   └── scanner_selection.md # Scanner selection guide ✅
+├── learning/             # Learning system ✅
+│   ├── template_storage.py         # Template storage and retrieval ✅
+│   ├── template_capture.py         # Template capture from successful integrations ✅
+│   ├── template_matcher.py         # Template matching logic ✅
+│   ├── template_reuse.py           # Template reuse and adaptation ✅
+│   ├── insight_storage.py           # Insight storage for learnings ✅
+│   ├── success_tracking.py         # Success rate tracking ✅
+│   ├── knowledge_updater.py         # Knowledge base updater ✅
+│   ├── similarity.py                # Template similarity calculation ✅
+│   ├── storage.py                   # Storage backend (file-based) ✅
+│   └── storage_paths.py            # Storage path management ✅
 ├── utils/                # Utility functions ✅
 │   ├── validation.py     # PreflightChecker ✅
 │   ├── error_handling.py  # Parallel error handling ✅
@@ -159,7 +175,10 @@ src/
     │   ├── strategy.py   # Strategy generation command ✅
     │   ├── execute.py    # Execute command ✅
     │   ├── remediate.py  # Remediate command ✅
-    │   └── integrate.py  # Integrate command (placeholder) ✅
+    │   ├── integrate.py  # Integrate command (placeholder) ✅
+    │   ├── templates.py  # Templates command (list, show, delete) ✅
+    │   ├── insights.py   # Insights command (show, patterns) ✅
+    │   └── statistics.py # Statistics command ✅
     ├── output.py         # CLI output utilities ✅
     └── utils/            # CLI utilities ✅
         ├── analysis.py   # Analysis helpers ✅
@@ -171,6 +190,8 @@ src/
 **Not Yet Implemented:**
 - ⏳ **Integration Graph**: Full integration workflow graph (combining Scanner → Strategist → Executor → Remediation)
 - ⏳ **Advanced RAG System**: Upgrade from in-memory to vector store (FAISS/Chroma)
+- ⏳ **Template Versioning**: Version control for templates with rollback capability
+- ⏳ **Distributed Learning**: Learning across multiple agent instances
 
 **Future Module Structure (Planned):**
 ```
@@ -293,6 +314,9 @@ cli.add_command(execute)
 - `execute`: Execute integration strategy (create workflow, branch, PR) ✅
 - `remediate`: Remediate SonarQube pipeline failures for a PR ✅
 - `integrate`: Integration workflow (placeholder for full integration graph) ✅
+- `templates`: Manage workflow templates (list, show, delete) ✅
+- `insights`: View integration insights and patterns ✅
+- `statistics`: Show success statistics by repository type ✅
 
 ### 2. Configuration Management ✅ *Implemented*
 
@@ -1425,6 +1449,179 @@ The Expert Agent uses an in-memory RAG system with knowledge base covering:
 - `get_best_practices`: Get best practices for language/build system
 - `troubleshoot_error`: Provide troubleshooting guidance
 
+### 14. Learning System ✅ *Implemented*
+
+**Purpose**: Capture successful workflow templates, store insights from integrations, and reuse templates for similar repositories to improve first-time success rates.
+
+**Responsibilities**:
+- Capture successful workflow templates from executed integrations
+- Store insights and patterns from integration attempts
+- Match templates to similar repository contexts using similarity scoring
+- Reuse and adapt templates for new integrations
+- Track success rates by repository type and scanner type
+- Update knowledge base with learned patterns
+
+**Components**:
+
+**Template Storage** (`template_storage.py`):
+- Store and retrieve workflow templates
+- Find similar templates based on repository context
+- Track template success/failure counts
+- File-based storage backend (JSON format)
+
+**Template Capture** (`template_capture.py`):
+- Capture templates from successful integrations
+- Extract repository characteristics (languages, build systems, project structure)
+- Store scanner type and configuration
+- Initialize success metrics
+
+**Template Matching** (`template_matcher.py`):
+- Find matching templates for repository contexts
+- Use similarity scoring with minimum thresholds
+- Filter by scanner type and success rate
+- Return best match based on similarity and success rate
+
+**Template Reuse** (`template_reuse.py`):
+- Adapt templates to current repository context
+- Replace project keys and organization keys
+- Maintain template structure while customizing content
+
+**Similarity Calculation** (`similarity.py`):
+- Calculate similarity between repository contexts
+- Weighted scoring based on:
+  - Languages overlap (30%)
+  - Build systems match (30%)
+  - Project structure similarity (20%)
+  - Dependencies similarity (20%)
+- Returns similarity score (0.0 to 1.0)
+
+**Insight Storage** (`insight_storage.py`):
+- Store insights from integration attempts
+- Extract common patterns from insights
+- Track success/failure patterns
+- Calculate pattern success rates
+
+**Success Tracking** (`success_tracking.py`):
+- Track success rates by repository type and scanner type
+- Record successful and failed integrations
+- Calculate average remediation iterations
+- Provide statistics for analysis
+
+**Knowledge Updater** (`knowledge_updater.py`):
+- Update knowledge base from integration results
+- Capture successful templates automatically
+- Record insights and patterns
+- Update success statistics
+
+**Storage Backend** (`storage.py`):
+- Abstract storage interface
+- File-based storage implementation
+- JSON serialization with datetime handling
+- Template, insight, and statistics storage
+
+**Learning Orchestrator** (`learning_orchestrator.py`):
+- Integrates learning system into workflow execution
+- Captures successful integrations as templates
+- Suggests templates for repository contexts
+- Updates knowledge base from results
+
+**Implementation**:
+```14:61:src/orchestrator/learning_orchestrator.py
+class LearningOrchestrator:
+    """Integrates learning into workflow."""
+
+    def __init__(
+        self,
+        template_storage: TemplateStorage | None = None,
+        knowledge_updater: KnowledgeUpdater | None = None,
+    ):
+        """Initialize learning orchestrator."""
+        self.template_storage = template_storage or TemplateStorage()
+        self.knowledge_updater = knowledge_updater or KnowledgeUpdater()
+
+    def capture_successful_integration(
+        self,
+        result: ExecutionResult,
+        context: RepositoryContext,
+        strategy: SonarQubeStrategy,
+        workflow_content: str,
+    ) -> None:
+        """Capture successful integration as template."""
+        if not result.success or not workflow_content:
+            return
+
+        template = capture_successful_template(result, context, strategy, workflow_content)
+        self.template_storage.save_template(template)
+
+    def suggest_template(
+        self, context: RepositoryContext, scanner_type: str
+    ) -> WorkflowTemplate | None:
+        """Suggest template for repository context."""
+        from ..learning import find_matching_template
+
+        return find_matching_template(context, scanner_type, self.template_storage)
+
+    def update_knowledge_base(
+        self,
+        result: ExecutionResult | IntegrationResult,
+        context: RepositoryContext,
+        strategy: SonarQubeStrategy | None = None,
+        workflow_content: str | None = None,
+        iterations: int = 0,
+    ) -> None:
+        """Update knowledge base from integration result."""
+        self.knowledge_updater.update_from_result(
+            result, context, strategy, workflow_content, iterations
+        )
+```
+
+**Template Reuse Integration**:
+The workflow generator (`workflow_generator.py`) integrates template reuse:
+```17:46:src/tools/workflow_generator.py
+def generate_workflow(
+    strategy: SonarQubeStrategy,
+    context: RepositoryContext,
+    use_templates: bool = True,
+    template_storage: Optional[TemplateStorage] = None,
+) -> str:
+    """Generate GitHub Actions workflow YAML for SonarQube integration."""
+    if use_templates:
+        template_content = get_template_for_context(
+            context, strategy, template_storage, use_templates=True
+        )
+        if template_content:
+            return template_content
+
+    scanner_type = strategy.scanner_type
+
+    if scanner_type == "dotnet-sonarscanner":
+        return generate_dotnet_workflow(strategy, context)
+
+    if scanner_type == "maven-sonarscanner":
+        return generate_maven_workflow(strategy, context)
+
+    if scanner_type == "sonarqube-scan-action":
+        return generate_nodejs_workflow(strategy, context)
+
+    if scanner_type == "sonar-scanner-cli":
+        return generate_cli_workflow(strategy, context)
+
+    raise ValueError(f"Unknown scanner type: {scanner_type}")
+```
+
+**CLI Commands**:
+- `templates list`: List stored templates with success rates
+- `templates show <id>`: Show template details and workflow content
+- `templates delete <id>`: Delete a template
+- `insights show`: Show integration insights with findings and recommendations
+- `insights patterns`: Show common patterns extracted from insights
+- `statistics`: Show success statistics by repository type and scanner type
+
+**Storage Paths** (`storage_paths.py`):
+- Templates stored in `~/.sonar-pipeline-agent/templates/`
+- Insights stored in `~/.sonar-pipeline-agent/insights/`
+- Statistics stored in `~/.sonar-pipeline-agent/statistics.json`
+
 ---
 
 ## Data Models
@@ -1760,6 +1957,77 @@ class ExecutionSummary(BaseModel):
     )
 ```
 
+### Learning System Models
+
+#### WorkflowTemplate ✅ *Implemented*
+
+**Implementation**:
+```9:24:src/models/learning.py
+class WorkflowTemplate(BaseModel):
+    """Stored workflow template."""
+
+    id: str = Field(default_factory=lambda: str(uuid4()), description="Template ID")
+    repository_type: str = Field(..., description="Repository type identifier")
+    scanner_type: str = Field(..., description="Scanner type")
+    languages: list[str] = Field(default_factory=list, description="Programming languages")
+    build_systems: list[str] = Field(default_factory=list, description="Build systems")
+    project_structure: str = Field(..., description="Project structure type")
+    workflow_content: str = Field(..., description="Workflow YAML content")
+    success_count: int = Field(default=0, description="Number of successful uses")
+    failure_count: int = Field(default=0, description="Number of failed uses")
+    created_at: datetime = Field(default_factory=datetime.now, description="Creation timestamp")
+    last_used: datetime | None = Field(default=None, description="Last usage timestamp")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
+```
+
+#### IntegrationInsight ✅ *Implemented*
+
+**Implementation**:
+```26:37:src/models/learning.py
+class IntegrationInsight(BaseModel):
+    """Integration insight model."""
+
+    id: str = Field(default_factory=lambda: str(uuid4()), description="Insight ID")
+    repository_type: str = Field(..., description="Repository type")
+    scanner_type: str = Field(..., description="Scanner type used")
+    success: bool = Field(..., description="Whether integration succeeded")
+    key_findings: list[str] = Field(default_factory=list, description="Key findings")
+    recommendations: list[str] = Field(default_factory=list, description="Recommendations")
+    timestamp: datetime = Field(default_factory=datetime.now, description="Timestamp")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
+```
+
+#### Pattern ✅ *Implemented*
+
+**Implementation**:
+```39:48:src/models/learning.py
+class Pattern(BaseModel):
+    """Common pattern model."""
+
+    pattern_type: str = Field(..., description="Pattern type")
+    description: str = Field(..., description="Pattern description")
+    frequency: int = Field(default=0, description="Pattern frequency")
+    success_rate: float = Field(default=0.0, ge=0.0, le=1.0, description="Success rate")
+    examples: list[str] = Field(default_factory=list, description="Example instances")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
+```
+
+#### SuccessStatistics ✅ *Implemented*
+
+**Implementation**:
+```50:61:src/models/learning.py
+class SuccessStatistics(BaseModel):
+    """Success statistics model."""
+
+    repository_type: str = Field(..., description="Repository type")
+    scanner_type: str = Field(..., description="Scanner type")
+    total_attempts: int = Field(default=0, description="Total attempts")
+    successful: int = Field(default=0, description="Successful attempts")
+    failed: int = Field(default=0, description="Failed attempts")
+    success_rate: float = Field(default=0.0, ge=0.0, le=1.0, description="Success rate")
+    average_iterations: float = Field(default=0.0, description="Average remediation iterations")
+```
+
 ### State Models
 
 State models use dataclasses for graph state management:
@@ -1875,6 +2143,7 @@ Start
   │
   ▼
 GenerateWorkflow
+  │ (checks for matching templates first)
   │
   ▼
 ValidateWorkflow
@@ -1890,7 +2159,10 @@ ValidateWorkflow
       CreateSecret
       │
       ▼
-      CreatePullRequest ──► End (ExecutionResult)
+      CreatePullRequest
+      │
+      ▼
+      (Learning: Capture template if successful) ──► End (ExecutionResult)
 ```
 
 **Remediation Graph (Implemented)** ✅:
@@ -2620,9 +2892,18 @@ async def resumable_integration():
 
 ---
 
-**Document Version**: 1.5  
+**Document Version**: 1.6  
 **Last Updated**: December 2024  
-**Implementation Status**: Milestone 5 Complete - Pipeline Remediation
+**Implementation Status**: Milestone 7 Complete - Learning System
+
+**Key Updates in v1.6**:
+- Added Learning System documentation (template storage, capture, matching, reuse, similarity calculation)
+- Added Learning Orchestrator documentation
+- Added Learning System data models (WorkflowTemplate, IntegrationInsight, Pattern, SuccessStatistics)
+- Added new CLI commands (templates, insights, statistics)
+- Updated workflow generator to include template reuse integration
+- Updated module structure to reflect learning system components
+- Updated milestone status to Milestone 7
 
 **Key Updates in v1.5**:
 - Added Orchestrator Module documentation (parallel processing, progress reporting, result aggregation)

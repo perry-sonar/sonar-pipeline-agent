@@ -17,7 +17,7 @@ from ...models.result import IntegrationResult, ExecutionResult, PreflightResult
 from ...orchestrator.parallel_orchestrator import process_repositories_parallel
 from ...orchestrator.result_aggregator import create_result_aggregator, create_summary_from_results
 from ...utils.statistics import calculate_statistics
-from ...utils.validation import PreflightChecker
+from ...utils.validation import run_all_preflight_checks
 from ...cli.output import write_output
 from ...tools.repository_cloning import cleanup_repository
 from pydantic_graph import End
@@ -111,8 +111,7 @@ async def _run_integration(
     if not quiet:
         click.echo("Running preflight checks...", err=True)
 
-    checker = PreflightChecker(config)
-    preflight_results = await checker.run_all_checks()
+    preflight_results = await run_all_preflight_checks(config)
 
     failed_checks = [r for r in preflight_results if not r.success]
     if failed_checks:

@@ -47,11 +47,5 @@ async def consult_expert(
 
 def _format_model_string(config: AgentConfig) -> str:
     """Format model string based on provider."""
-    if config.llm_provider == "openrouter":
-        return f"openrouter:{config.llm_model}"
-    if config.llm_provider == "openai":
-        return f"openai:{config.llm_model}"
-    if config.llm_provider == "anthropic":
-        return f"anthropic:{config.llm_model}"
-    return f"openrouter:{config.llm_model}"
+    return config.format_model_string()
 

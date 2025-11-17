@@ -3,7 +3,7 @@
 import click
 from datetime import datetime
 
-from ...learning import InsightStorage
+from ...learning import get_insights, get_common_patterns
 
 
 @click.group()
@@ -17,8 +17,7 @@ def insights() -> None:
 @click.option("--limit", default=20, help="Limit number of insights")
 def show_insights(repository_type: str | None, limit: int) -> None:
     """Show integration insights."""
-    storage = InsightStorage()
-    all_insights = storage.get_insights(repository_type)
+    all_insights = get_insights(repository_type)
 
     if not all_insights:
         click.echo("No insights found.")
@@ -42,8 +41,7 @@ def show_insights(repository_type: str | None, limit: int) -> None:
 @insights.command("patterns")
 def show_patterns() -> None:
     """Show common patterns."""
-    storage = InsightStorage()
-    patterns = storage.get_common_patterns()
+    patterns = get_common_patterns()
 
     if not patterns:
         click.echo("No patterns found.")

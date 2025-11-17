@@ -24,16 +24,19 @@ class AgentConversation:
     max_depth: int = 10
     current_depth: int = 0
 
-    def add_message(self, message: AgentMessage) -> None:
-        """Add message to conversation."""
-        self.messages.append(message)
-        self.current_depth += 1
 
-    def prevent_loops(self) -> bool:
-        """Check if conversation depth exceeds max depth."""
-        return self.current_depth >= self.max_depth
+def add_message(conversation: AgentConversation, message: AgentMessage) -> None:
+    """Add message to conversation."""
+    conversation.messages.append(message)
+    conversation.current_depth += 1
 
-    def get_recent_messages(self, count: int = 5) -> list[AgentMessage]:
-        """Get recent messages."""
-        return self.messages[-count:] if len(self.messages) > count else self.messages
+
+def prevent_loops(conversation: AgentConversation) -> bool:
+    """Check if conversation depth exceeds max depth."""
+    return conversation.current_depth >= conversation.max_depth
+
+
+def get_recent_messages(conversation: AgentConversation, count: int = 5) -> list[AgentMessage]:
+    """Get recent messages."""
+    return conversation.messages[-count:] if len(conversation.messages) > count else conversation.messages
 

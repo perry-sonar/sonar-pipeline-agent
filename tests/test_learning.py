@@ -14,16 +14,22 @@ from src.models.repository import RepositoryContext
 from src.models.result import ExecutionResult
 from src.models.strategy import SonarQubeStrategy
 from src.learning import (
-    TemplateStorage,
-    InsightStorage,
-    SuccessTracker,
-    KnowledgeUpdater,
+    save_template,
+    get_template,
+    list_templates,
+    find_similar_templates,
+    save_insight,
+    get_insights,
+    record_success,
+    record_failure,
+    get_statistics,
+    update_knowledge_from_result,
     calculate_similarity,
     capture_successful_template,
     find_matching_template,
     reuse_template,
 )
-from src.learning.storage import FileStorageBackend
+from src.learning.storage import create_file_storage_backend
 
 
 @pytest.fixture
@@ -122,10 +128,10 @@ def test_capture_successful_template(sample_context, sample_strategy):
 
 def test_template_storage_save_and_get(temp_storage, sample_template):
     """Test template storage save and get."""
-    storage = TemplateStorage(FileStorageBackend())
-    storage.save_template(sample_template)
+    backend = create_file_storage_backend()
+    save_template(sample_template, backend)
 
-    retrieved = storage.get_template(sample_template.id)
+    retrieved = get_template(sample_template.id, backend)
     assert retrieved is not None
     assert retrieved.id == sample_template.id
     assert retrieved.scanner_type == sample_template.scanner_type
@@ -133,21 +139,21 @@ def test_template_storage_save_and_get(temp_storage, sample_template):
 
 def test_template_storage_list(temp_storage, sample_template):
     """Test template storage list."""
-    storage = TemplateStorage(FileStorageBackend())
-    storage.save_template(sample_template)
+    backend = create_file_storage_backend()
+    save_template(sample_template, backend)
 
-    templates = storage.list_templates()
+    templates = list_templates(backend)
     assert len(templates) == 1
     assert templates[0].id == sample_template.id
 
 
 def test_find_matching_template(temp_storage, sample_context, sample_template):
     """Test template matching."""
-    storage = TemplateStorage(FileStorageBackend())
-    storage.save_template(sample_template)
+    backend = create_file_storage_backend()
+    save_template(sample_template, backend)
 
     template = find_matching_template(
-        sample_context, "sonar-scanner-cli", storage, min_similarity=0.5
+        sample_context, "sonar-scanner-cli", backend, min_similarity=0.5
     )
 
     assert template is not None
@@ -162,7 +168,7 @@ def test_reuse_template(sample_template, sample_context, sample_strategy):
 
 def test_insight_storage(temp_storage):
     """Test insight storage."""
-    storage = InsightStorage(FileStorageBackend())
+    backend = create_file_storage_backend()
 
     insight = IntegrationInsight(
         repository_type="Python_pip_single-module",
@@ -171,21 +177,21 @@ def test_insight_storage(temp_storage):
         key_findings=["Success"],
     )
 
-    storage.save_insight(insight)
-    insights = storage.get_insights()
+    save_insight(insight, backend)
+    insights = get_insights(backend=backend)
     assert len(insights) == 1
     assert insights[0].id == insight.id
 
 
 def test_success_tracker(temp_storage):
     """Test success tracking."""
-    tracker = SuccessTracker(FileStorageBackend())
+    backend = create_file_storage_backend()
 
-    tracker.record_success("Python_pip_single-module", "sonar-scanner-cli", iterations=2)
-    tracker.record_success("Python_pip_single-module", "sonar-scanner-cli", iterations=1)
-    tracker.record_failure("Python_pip_single-module", "sonar-scanner-cli", "Error", iterations=3)
+    record_success("Python_pip_single-module", "sonar-scanner-cli", backend, iterations=2)
+    record_success("Python_pip_single-module", "sonar-scanner-cli", backend, iterations=1)
+    record_failure("Python_pip_single-module", "sonar-scanner-cli", "Error", backend, iterations=3)
 
-    stats = tracker.get_statistics("Python_pip_single-module", "sonar-scanner-cli")
+    stats = get_statistics("Python_pip_single-module", "sonar-scanner-cli", backend)
     assert stats is not None
     assert stats.total_attempts == 3
     assert stats.successful == 2
@@ -195,18 +201,16 @@ def test_success_tracker(temp_storage):
 
 def test_knowledge_updater(temp_storage, sample_context, sample_strategy):
     """Test knowledge updater."""
-    updater = KnowledgeUpdater()
+    backend = create_file_storage_backend()
 
     result = ExecutionResult(success=True, errors=[])
     workflow_content = "name: Test\non: [push]"
 
-    updater.update_from_result(
-        result, sample_context, sample_strategy, workflow_content, iterations=1
+    update_knowledge_from_result(
+        result, sample_context, sample_strategy, workflow_content, iterations=1, backend=backend
     )
 
-    stats = updater.success_tracker.get_statistics(
-        "Python_pip_single-module", "sonar-scanner-cli"
-    )
+    stats = get_statistics("Python_pip_single-module", "sonar-scanner-cli", backend)
     assert stats is not None
     assert stats.successful == 1
 

@@ -3,7 +3,14 @@ import respx
 import httpx
 from src.models.config import AgentConfig
 from src.models.result import PreflightResult
-from src.utils.validation import PreflightChecker
+from src.utils.validation import (
+    check_sonarqube_connectivity,
+    check_sonarqube_authentication,
+    check_organization_access,
+    check_github_authentication,
+    check_llm_connectivity,
+    run_all_preflight_checks,
+)
 
 
 @pytest.fixture
@@ -28,8 +35,7 @@ async def test_check_sonarqube_connectivity_success(config):
         return_value=httpx.Response(200)
     )
 
-    checker = PreflightChecker(config)
-    result = await checker.check_sonarqube_connectivity()
+    result = await check_sonarqube_connectivity(config)
 
     assert result.success is True
     assert "Successfully connected" in result.message
@@ -45,8 +51,7 @@ async def test_check_sonarqube_connectivity_failure(config):
         side_effect=httpx.ConnectError("Connection failed")
     )
 
-    checker = PreflightChecker(config)
-    result = await checker.check_sonarqube_connectivity()
+    result = await check_sonarqube_connectivity(config)
 
     assert result.success is False
     assert "Failed to connect" in result.message
@@ -60,8 +65,7 @@ async def test_check_sonarqube_authentication_success(config):
         return_value=httpx.Response(200, json={"valid": True})
     )
 
-    checker = PreflightChecker(config)
-    result = await checker.check_sonarqube_authentication()
+    result = await check_sonarqube_authentication(config)
 
     assert result.success is True
     assert "successful" in result.message.lower()
@@ -75,8 +79,7 @@ async def test_check_sonarqube_authentication_failure(config):
         return_value=httpx.Response(200, json={"valid": False})
     )
 
-    checker = PreflightChecker(config)
-    result = await checker.check_sonarqube_authentication()
+    result = await check_sonarqube_authentication(config)
 
     assert result.success is False
     assert "failed" in result.message.lower()
@@ -88,8 +91,7 @@ async def test_check_github_authentication_success(config):
     """Test successful GitHub authentication check."""
     respx.get("https://api.github.com/user").mock(return_value=httpx.Response(200))
 
-    checker = PreflightChecker(config)
-    result = await checker.check_github_authentication()
+    result = await check_github_authentication(config)
 
     assert result.success is True
     assert "successful" in result.message.lower()
@@ -105,8 +107,7 @@ async def test_check_organization_access_success(config):
         )
     )
 
-    checker = PreflightChecker(config)
-    result = await checker.check_organization_access()
+    result = await check_organization_access(config)
 
     assert result.success is True
     assert "verified" in result.message.lower()
@@ -120,8 +121,7 @@ async def test_check_organization_access_failure(config):
         return_value=httpx.Response(404)
     )
 
-    checker = PreflightChecker(config)
-    result = await checker.check_organization_access()
+    result = await check_organization_access(config)
 
     assert result.success is False
     assert "Cannot access" in result.message
@@ -133,8 +133,7 @@ async def test_check_llm_connectivity_success(config):
     """Test successful LLM connectivity check."""
     respx.get("https://openrouter.ai/api/v1/models").mock(return_value=httpx.Response(200))
 
-    checker = PreflightChecker(config)
-    result = await checker.check_llm_connectivity()
+    result = await check_llm_connectivity(config)
 
     assert result.success is True
     assert "Connected" in result.message
@@ -148,8 +147,7 @@ async def test_check_llm_connectivity_failure(config):
         return_value=httpx.Response(401)
     )
 
-    checker = PreflightChecker(config)
-    result = await checker.check_llm_connectivity()
+    result = await check_llm_connectivity(config)
 
     assert result.success is False
     assert "Failed to connect" in result.message
@@ -173,8 +171,7 @@ async def test_run_all_checks(config):
     respx.get("https://api.github.com/user").mock(return_value=httpx.Response(200))
     respx.get("https://openrouter.ai/api/v1/models").mock(return_value=httpx.Response(200))
 
-    checker = PreflightChecker(config)
-    results = await checker.run_all_checks()
+    results = await run_all_preflight_checks(config)
 
     assert len(results) == 5
     assert all(isinstance(r, PreflightResult) for r in results)

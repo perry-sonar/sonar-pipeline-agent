@@ -5,9 +5,9 @@ from typing import Callable, Awaitable
 
 from ..models.config import AgentConfig
 from ..models.result import IntegrationResult
-from ...utils.parallel import process_items_parallel
-from ...utils.error_handling import handle_parallel_error
-from ...utils.progress import (
+from ..utils.parallel import process_items_parallel
+from ..utils.error_handling import handle_parallel_error
+from ..utils.progress import (
     report_progress_start,
     report_progress_update,
     report_progress_complete,

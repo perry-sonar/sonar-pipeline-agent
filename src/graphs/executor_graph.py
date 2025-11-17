@@ -217,16 +217,18 @@ class CreatePullRequest(BaseNode[ExecutorState]):
             )
 
             if ctx.state.config and ctx.state.config.enable_learning and result.success:
-                from ..orchestrator.learning_orchestrator import LearningOrchestrator
+                from ..orchestrator.learning_orchestrator import (
+                    capture_successful_integration,
+                    update_knowledge_base,
+                )
 
-                learning = LearningOrchestrator()
-                learning.capture_successful_integration(
+                capture_successful_integration(
                     result,
                     ctx.state.repository_context,
                     ctx.state.strategy,
                     ctx.state.workflow_content or "",
                 )
-                learning.update_knowledge_base(
+                update_knowledge_base(
                     result,
                     ctx.state.repository_context,
                     ctx.state.strategy,

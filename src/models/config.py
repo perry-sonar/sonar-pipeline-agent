@@ -47,20 +47,81 @@ class AgentConfig(BaseModel):
     @classmethod
     def from_env(cls) -> "AgentConfig":
         """Load configuration from environment variables."""
+        sonar_token = os.getenv("SONAR_TOKEN", "")
+        sonar_organization = os.getenv("SONAR_ORGANIZATION", "")
+        github_token = os.getenv("GITHUB_TOKEN", "")
+        
+        llm_provider = os.getenv("LLM_PROVIDER", "openrouter")
+        llm_api_key = os.getenv("LLM_API_KEY", "")
+        
+        if not llm_api_key or not llm_api_key.strip():
+            llm_api_key = os.getenv("OPENAI_API_KEY", "")
+        if not llm_api_key or not llm_api_key.strip():
+            llm_api_key = os.getenv("ANTHROPIC_API_KEY", "")
+        if not llm_api_key or not llm_api_key.strip():
+            llm_api_key = os.getenv("OPENROUTER_API_KEY", "")
+        
+        missing_fields = []
+        if not sonar_token or not sonar_token.strip():
+            missing_fields.append("SONAR_TOKEN")
+        if not sonar_organization or not sonar_organization.strip():
+            missing_fields.append("SONAR_ORGANIZATION")
+        if not github_token or not github_token.strip():
+            missing_fields.append("GITHUB_TOKEN")
+        if not llm_api_key or not llm_api_key.strip():
+            missing_fields.append(
+                "LLM_API_KEY (or provider-specific: OPENAI_API_KEY, ANTHROPIC_API_KEY, OPENROUTER_API_KEY)"
+            )
+        
+        if missing_fields:
+            raise ValueError(
+                f"Missing required environment variables: {', '.join(missing_fields)}. "
+                f"Please set these in your .env file or environment. "
+                f"See .env.example for a template."
+            )
+        
         return cls(
-            sonar_token=os.getenv("SONAR_TOKEN", ""),
+            sonar_token=sonar_token,
             sonar_url=os.getenv("SONAR_URL"),
-            sonar_organization=os.getenv("SONAR_ORGANIZATION", ""),
-            github_token=os.getenv("GITHUB_TOKEN", ""),
+            sonar_organization=sonar_organization,
+            github_token=github_token,
             github_organization=os.getenv("GITHUB_ORGANIZATION"),
-            llm_provider=os.getenv("LLM_PROVIDER", "openrouter"),
-            llm_api_key=os.getenv("LLM_API_KEY", ""),
+            llm_provider=llm_provider,
+            llm_api_key=llm_api_key,
             llm_model=os.getenv("LLM_MODEL", "anthropic/claude-3.5-sonnet"),
             max_parallel_workers=int(os.getenv("MAX_PARALLEL_WORKERS", "4")),
             enable_parallel=os.getenv("ENABLE_PARALLEL", "true").lower() == "true",
             use_templates=os.getenv("USE_TEMPLATES", "true").lower() == "true",
             enable_learning=os.getenv("ENABLE_LEARNING", "true").lower() == "true",
         )
+
+    def format_model_string(self) -> str:
+        """Format model string for pydantic-ai based on provider.
+        
+        Normalizes model names by stripping provider prefixes if present.
+        """
+        model = self.llm_model
+        
+        if self.llm_provider == "openrouter":
+            if model.startswith("openrouter:"):
+                model = model.replace("openrouter:", "", 1)
+            return f"openrouter:{model}"
+        
+        if self.llm_provider == "openai":
+            if model.startswith("openai:"):
+                model = model.replace("openai:", "", 1)
+            if "/" in model and model.startswith("openai/"):
+                model = model.replace("openai/", "", 1)
+            return f"openai:{model}"
+        
+        if self.llm_provider == "anthropic":
+            if model.startswith("anthropic:"):
+                model = model.replace("anthropic:", "", 1)
+            if "/" in model and model.startswith("anthropic/"):
+                model = model.replace("anthropic/", "", 1)
+            return f"anthropic:{model}"
+        
+        return f"openrouter:{model}"
 
     def mask_secrets(self) -> dict[str, str]:
         """Return configuration with masked secrets for display."""
