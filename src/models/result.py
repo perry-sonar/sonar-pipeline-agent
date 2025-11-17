@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from typing import Literal, Any
 from enum import Enum
+from datetime import datetime
 
 
 class PreflightResult(BaseModel):
@@ -114,5 +115,55 @@ class RemediationResult(BaseModel):
     )
     applied_fixes: list[WorkflowFix] = Field(
         default_factory=list, description="Applied fixes"
+    )
+
+
+class ProgressUpdate(BaseModel):
+    """Progress update model."""
+
+    current: int = Field(..., description="Current item number")
+    total: int = Field(..., description="Total items")
+    repository: str = Field(..., description="Repository name")
+    status: Literal[
+        "analyzing", "strategizing", "executing", "remediating", "complete", "error"
+    ] = Field(..., description="Current status")
+    message: str = Field(..., description="Status message")
+
+
+class ExecutionStatistics(BaseModel):
+    """Statistics about execution."""
+
+    average_analysis_time: float = Field(default=0.0, description="Average analysis time in seconds")
+    average_strategy_time: float = Field(default=0.0, description="Average strategy time in seconds")
+    average_execution_time: float = Field(default=0.0, description="Average execution time in seconds")
+    average_remediation_iterations: float = Field(
+        default=0.0, description="Average remediation iterations"
+    )
+    scanner_distribution: dict[str, int] = Field(
+        default_factory=dict, description="Scanner type distribution"
+    )
+    failure_type_distribution: dict[str, int] = Field(
+        default_factory=dict, description="Failure type distribution"
+    )
+
+
+class ExecutionSummary(BaseModel):
+    """Comprehensive execution summary."""
+
+    total_repositories: int = Field(..., description="Total number of repositories")
+    successful: int = Field(..., description="Number of successful integrations")
+    failed: int = Field(..., description="Number of failed integrations")
+    skipped: int = Field(default=0, description="Number of skipped repositories")
+    preflight_results: list[PreflightResult] = Field(
+        default_factory=list, description="Preflight check results"
+    )
+    results: list[IntegrationResult] = Field(
+        default_factory=list, description="Integration results"
+    )
+    start_time: datetime = Field(..., description="Execution start time")
+    end_time: datetime | None = Field(default=None, description="Execution end time")
+    duration_seconds: float = Field(default=0.0, description="Duration in seconds")
+    statistics: ExecutionStatistics = Field(
+        default_factory=ExecutionStatistics, description="Execution statistics"
     )
 

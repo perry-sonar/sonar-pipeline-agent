@@ -1,10 +1,10 @@
 # Architecture Document
 ## SonarQube Pipeline Agent
 
-**Version:** 1.3  
+**Version:** 1.4  
 **Date:** December 2024  
 **Status:** Active Development  
-**Current Milestone:** Milestone 4 - Implementation Execution
+**Current Milestone:** Milestone 5 - Pipeline Remediation
 
 ---
 
@@ -43,14 +43,14 @@ The SonarQube Pipeline Agent is a multi-agent orchestration system built using *
 
 ## Implementation Status
 
-### Current Implementation (Milestone 4 - Implementation Execution)
+### Current Implementation (Milestone 5 - Pipeline Remediation)
 
 **Implemented Components:**
-- ✅ **CLI Interface**: Click-based CLI with `config`, `preflight`, `discover`, `analyze`, `strategy`, `execute`, and `integrate` commands
+- ✅ **CLI Interface**: Click-based CLI with `config`, `preflight`, `discover`, `analyze`, `strategy`, `execute`, `remediate`, and `integrate` commands
 - ✅ **Configuration Management**: `AgentConfig` model with environment variable loading and validation
-- ✅ **API Clients**: HTTP clients for GitHub and SonarQube with retry logic
+- ✅ **API Clients**: HTTP clients for GitHub and SonarQube with retry logic and workflow monitoring
 - ✅ **Preflight Checks**: Comprehensive validation of connectivity and authentication
-- ✅ **Data Models**: Core Pydantic models (`AgentConfig`, `RepositoryContext`, `RepositoryInfo`, `SonarQubeStrategy`, `ExpertResponse`, `WorkflowStructure`, `PreflightResult`, `IntegrationResult`, `ExecutionResult`, `ExecutionPreview`)
+- ✅ **Data Models**: Core Pydantic models (`AgentConfig`, `RepositoryContext`, `RepositoryInfo`, `SonarQubeStrategy`, `ExpertResponse`, `WorkflowStructure`, `PreflightResult`, `IntegrationResult`, `ExecutionResult`, `ExecutionPreview`, `FailureType`, `FailureAnalysis`, `WorkflowFix`, `RemediationPlan`, `RemediationResult`, `PipelineStatus`)
 - ✅ **Repository Discovery**: GitHub organization/user repository discovery with SonarQube integration filtering
 - ✅ **Scanner Agent**: Full repository analysis agent with comprehensive analysis capabilities
 - ✅ **Scanner Graph**: pydantic-graph based workflow for repository analysis
@@ -59,9 +59,12 @@ The SonarQube Pipeline Agent is a multi-agent orchestration system built using *
 - ✅ **Strategy Graph**: pydantic-graph based workflow for strategy creation
 - ✅ **Executor Agent**: Workflow generation, branch creation, file management, secret management, and PR creation
 - ✅ **Executor Graph**: pydantic-graph based workflow for execution (GenerateWorkflow → ValidateWorkflow → CreateBranch → CreateWorkflowFile → CreateSecret → CreatePullRequest)
+- ✅ **Remediation Agent**: Pipeline failure analysis and automatic fix generation
+- ✅ **Remediation Graph**: pydantic-graph based workflow for pipeline monitoring and remediation (MonitorPipeline → CheckStatus → DetectFailure → AnalyzeFailure → GenerateFix → ApplyFix)
 - ✅ **Analysis Tools**: Complete suite of repository analysis tools
 - ✅ **Strategy Tools**: Scanner selection, validation, project key generation, SonarQube project management
 - ✅ **Execution Tools**: Workflow generation, YAML validation, branch management, file management, secret management, PR management, dry-run preview
+- ✅ **Remediation Tools**: Pipeline monitoring, failure detection, failure analysis, fix generation, fix application, iteration management, wait calculation
 - ✅ **Expert Knowledge Tools**: In-memory RAG system with documentation search, best practices, and troubleshooting
 - ✅ **Knowledge Base**: Markdown-based knowledge files for best practices and scanner selection
 - ✅ **Communication Infrastructure**: Agent message passing and conversation tracking
@@ -73,23 +76,25 @@ The SonarQube Pipeline Agent is a multi-agent orchestration system built using *
 src/
 ├── models/              # Pydantic models ✅
 │   ├── config.py        # AgentConfig ✅
-│   ├── repository.py    # RepositoryContext, RepositoryInfo, ExecutorState ✅
+│   ├── repository.py    # RepositoryContext, RepositoryInfo, ExecutorState, RemediationState ✅
 │   ├── strategy.py      # SonarQubeStrategy (full), ExpertResponse, WorkflowStructure ✅
-│   └── result.py        # PreflightResult, IntegrationResult, ExecutionResult, ExecutionPreview ✅
+│   └── result.py        # PreflightResult, IntegrationResult, ExecutionResult, ExecutionPreview, FailureType, FailureAnalysis, WorkflowFix, RemediationPlan, RemediationResult, PipelineStatus ✅
 ├── clients/              # API clients ✅
 │   ├── base.py          # HTTP client utilities with retry ✅
-│   ├── github.py         # GitHub API client (extended: branches, files, secrets, PRs) ✅
+│   ├── github.py         # GitHub API client (extended: branches, files, secrets, PRs, workflow runs, job logs) ✅
 │   └── sonarqube.py     # SonarQube API client (with project management) ✅
 ├── agents/               # Agent implementations ✅
 │   ├── scanner.py       # Scanner Agent ✅
 │   ├── strategist.py    # Strategist Agent ✅
 │   ├── expert.py        # Expert Agent ✅
 │   ├── executor.py      # Executor Agent ✅
+│   ├── remediation.py  # Remediation Agent ✅
 │   └── communication.py # Agent communication infrastructure ✅
 ├── graphs/               # Graph definitions ✅
 │   ├── scanner_graph.py # Scanner workflow graph ✅
 │   ├── strategy_graph.py # Strategy creation graph ✅
-│   └── executor_graph.py # Executor workflow graph ✅
+│   ├── executor_graph.py # Executor workflow graph ✅
+│   └── remediation_graph.py # Remediation workflow graph ✅
 ├── tools/                # Analysis, strategy, and execution tools ✅
 │   ├── repository_discovery.py    # Repository discovery & filtering ✅
 │   ├── repository_cloning.py      # Git repository cloning ✅
@@ -112,7 +117,16 @@ src/
 │   ├── file_management.py          # Workflow file creation ✅
 │   ├── secret_management.py        # Secret creation and management ✅
 │   ├── pr_management.py            # PR creation and management ✅
-│   └── dry_run.py                  # Dry-run preview ✅
+│   ├── dry_run.py                  # Dry-run preview ✅
+│   ├── pipeline_monitoring.py      # Pipeline status monitoring ✅
+│   ├── failure_detection.py        # Failure type detection ✅
+│   ├── failure_analysis.py         # Failure log analysis ✅
+│   ├── failure_patterns.py        # Failure pattern matching ✅
+│   ├── fix_generation.py           # Fix generation from analysis ✅
+│   ├── fix_application.py          # Apply fixes to repository ✅
+│   ├── fix_applicators.py          # Fix applicator functions ✅
+│   ├── iteration_management.py     # Remediation iteration control ✅
+│   └── wait_calculation.py         # Wait time calculation for polling ✅
 ├── knowledge/            # Knowledge base ✅
 │   ├── best_practices.md # Best practices documentation ✅
 │   └── scanner_selection.md # Scanner selection guide ✅
@@ -127,6 +141,7 @@ src/
     │   ├── analyze.py    # Analyze command ✅
     │   ├── strategy.py   # Strategy generation command ✅
     │   ├── execute.py    # Execute command ✅
+    │   ├── remediate.py  # Remediate command ✅
     │   └── integrate.py  # Integrate command (placeholder) ✅
     └── utils/            # CLI utilities ✅
         ├── analysis.py   # Analysis helpers ✅
@@ -136,16 +151,12 @@ src/
 ### Planned Implementation (Future Milestones)
 
 **Not Yet Implemented:**
-- ⏳ **Remediation Agent**: Pipeline monitoring and failure remediation
 - ⏳ **Integration Graph**: Full integration workflow graph (combining Scanner → Strategist → Executor → Remediation)
-- ⏳ **Pipeline Monitoring**: CI/CD pipeline status tracking
 - ⏳ **Advanced RAG System**: Upgrade from in-memory to vector store (FAISS/Chroma)
 
 **Future Module Structure (Planned):**
 ```
 src/
-├── agents/              # Additional agent implementations (planned)
-│   └── remediation.py   # Pipeline monitoring and failure remediation
 └── graphs/              # Additional graph definitions (planned)
     └── integration.py   # Full integration workflow graph
 ```
@@ -262,6 +273,7 @@ cli.add_command(execute)
 - `analyze`: Analyze single repository or all repositories in an organization ✅
 - `strategy`: Generate SonarQube integration strategy for a repository ✅
 - `execute`: Execute integration strategy (create workflow, branch, PR) ✅
+- `remediate`: Remediate SonarQube pipeline failures for a PR ✅
 - `integrate`: Integration workflow (placeholder for full integration graph) ✅
 
 ### 2. Configuration Management ✅ *Implemented*
@@ -350,7 +362,7 @@ async def bind_project_to_repo(url: str, token: str, project_key: str, repo_url:
 ```
 
 **GitHub Client**:
-```5:116:src/clients/github.py
+```5:587:src/clients/github.py
 async def verify_token(token: str) -> bool:
     """Verify GitHub token authentication."""
     # ... implementation ...
@@ -385,6 +397,61 @@ async def get_repository_contents(
     path: str = "",
 ) -> list[dict[str, Any]]:
     """Get repository contents at a specific path."""
+    # ... implementation ...
+
+async def get_workflow_runs(
+    token: str,
+    repo: str,
+    branch: str | None = None,
+    per_page: int = 10,
+) -> list[dict[str, Any]]:
+    """Get workflow runs for a repository."""
+    # ... implementation ...
+
+async def get_workflow_run(
+    token: str,
+    repo: str,
+    run_id: int,
+) -> dict[str, Any] | None:
+    """Get specific workflow run."""
+    # ... implementation ...
+
+async def get_workflow_jobs(
+    token: str,
+    repo: str,
+    run_id: int,
+) -> list[dict[str, Any]]:
+    """Get jobs for a workflow run."""
+    # ... implementation ...
+
+async def get_job_logs(
+    token: str,
+    repo: str,
+    job_id: int,
+) -> str | None:
+    """Get logs for a specific job."""
+    # ... implementation ...
+
+async def wait_for_workflow_completion(
+    token: str,
+    repo: str,
+    run_id: int,
+    timeout: int = 600,
+    check_interval: int = 10,
+) -> str:
+    """Wait for workflow completion with timeout."""
+    # ... implementation ...
+
+async def update_file(
+    token: str,
+    repo: str,
+    path: str,
+    content: str,
+    branch: str,
+    message: str,
+    sha: str,
+) -> bool:
+    """Update file in repository."""
     # ... implementation ...
 ```
 
@@ -943,7 +1010,7 @@ class ExecutorState:
     errors: list[str] = field(default_factory=list)
 ```
 
-### 11. Remediation Agent (Agent 4) ⏳ *Planned*
+### 11. Remediation Agent (Agent 4) ✅ *Implemented*
 
 **Purpose**: Monitor pipeline executions and automatically fix SonarQube-related failures.
 
@@ -952,42 +1019,112 @@ class ExecutorState:
 - Detect SonarQube-related failures
 - Retrieve job logs
 - Analyze failures using LLM
-- Categorize failure types
+- Categorize failure types (secret_missing, config_error, scanner_error, auth_error, network_error)
 - Generate fix recommendations
 - Apply fixes to workflow files
-- Support up to 5 refinement iterations
+- Support up to 5 refinement iterations (configurable)
+
+**Implementation**:
+```18:58:src/agents/remediation.py
+def create_remediation_agent(config: AgentConfig) -> Agent[str, RemediationPlan]:
+    """Create Remediation Agent instance."""
+    model_str = _format_model_string(config)
+    system_prompt = """You are a Remediation Agent responsible for analyzing SonarQube pipeline failures and generating fixes.
+
+Your role is to:
+1. Analyze failure logs to identify root causes
+2. Categorize failure types (secret_missing, config_error, scanner_error, auth_error, network_error)
+3. Generate targeted fixes for workflow files
+4. Consult Expert Agent for complex failures
+5. Provide confidence scores (0.0 to 1.0) for fixes
+6. Explain remediation plans clearly
+
+Failure Analysis:
+- Extract relevant error messages from logs
+- Identify root causes
+- Suggest specific fixes
+- Consider repository context and strategy
+
+Fix Generation:
+- Generate minimal, targeted fixes
+- Validate fixes before suggesting
+- Use appropriate fix applicators
+- Ensure fixes are compatible with workflow structure
+
+Always consult Expert Agent for complex or uncertain failures."""
+
+    return Agent(
+        model_str,
+        output_type=RemediationPlan,
+        deps_type=AgentConfig,
+        system_prompt=system_prompt,
+        tools=[
+            analyze_failure_tool,
+            generate_fix_tool,
+            consult_expert_tool,
+            apply_secret_fix_tool,
+            apply_config_fix_tool,
+            apply_scanner_fix_tool,
+        ],
+    )
+```
+
+**Tools Available**:
+- `analyze_failure_tool`: Analyze failure logs and detect failure type
+- `generate_fix_tool`: Generate fix based on failure type
+- `consult_expert_tool`: Consult Expert Agent for complex failures
+- `apply_secret_fix_tool`: Apply secret-related fixes
+- `apply_config_fix_tool`: Apply configuration fixes
+- `apply_scanner_fix_tool`: Apply scanner-related fixes
 
 **State Management**:
-```python
+```59:76:src/models/repository.py
 @dataclass
 class RemediationState:
-    pr_url: str
+    """State for remediation workflow."""
+
+    pr_url: str | None = None
+    workflow_path: str = ".github/workflows/sonarcloud.yml"
     iteration_count: int = 0
     max_iterations: int = 5
-    failure_history: list[FailureAnalysis] = field(default_factory=list)
-    workflow_path: Path
+    failure_history: list["FailureAnalysis"] = field(default_factory=list)
+    current_fix: "WorkflowFix | None" = None
+    applied_fixes: list["WorkflowFix"] = field(default_factory=list)
+    repository_context: "RepositoryContext | None" = None
+    strategy: "SonarQubeStrategy | None" = None
+    config: "AgentConfig | None" = None
+    errors: list[str] = field(default_factory=list)
+    run_id: int | None = None
+    branch_name: str | None = None
 ```
 
-**Graph Pattern**:
-```python
-@dataclass
-class MonitorPipeline(BaseNode[RemediationState]):
-    async def run(self, ctx: GraphRunContext[RemediationState]) -> AnalyzeFailure | End:
-        if ctx.state.iteration_count >= ctx.state.max_iterations:
-            return End(FailureResult("Max iterations reached"))
-        
-        # Wait for pipeline completion
-        status = await check_pipeline_status(ctx.state.pr_url)
-        
-        if status == "success":
-            return End(SuccessResult())
-        elif status == "failure":
-            return AnalyzeFailure()
-        else:
-            # Still running, wait and retry
-            await asyncio.sleep(calculate_wait_time(ctx.state))
-            return MonitorPipeline()
+**Graph Implementation**:
+```360:372:src/graphs/remediation_graph.py
+def create_remediation_graph() -> Graph[RemediationState]:
+    """Create remediation graph for pipeline failure remediation."""
+    return Graph(
+        nodes=(
+            MonitorPipeline,
+            CheckStatus,
+            DetectFailure,
+            AnalyzeFailure,
+            GenerateFix,
+            ApplyFix,
+        ),
+        state_type=RemediationState,
+    )
 ```
+
+**Remediation Tools**:
+- `pipeline_monitoring.py`: Monitor pipeline status and retrieve workflow runs/jobs ✅
+- `failure_detection.py`: Detect failure types from logs using pattern matching ✅
+- `failure_analysis.py`: Analyze failure logs using Remediation Agent ✅
+- `failure_patterns.py`: Failure pattern matching utilities ✅
+- `fix_generation.py`: Generate fixes from failure analysis ✅
+- `fix_application.py`: Apply fixes to repository workflow files ✅
+- `fix_applicators.py`: Fix applicator functions (secret, config, scanner, path fixes) ✅
+- `iteration_management.py`: Control remediation iteration flow ✅
+- `wait_calculation.py`: Calculate wait times for pipeline polling ✅
 
 ### 12. Expert Agent ✅ *Implemented*
 
@@ -1218,17 +1355,102 @@ class ExecutionPreview(BaseModel):
     )
 ```
 
-**Planned Expansion** (Future Milestones):
-```python
-class IntegrationResult(BaseModel):
-    """Result of integration attempt."""
-    repository: str
-    success: bool
-    pr_url: str | None = None
-    strategy: SonarQubeStrategy | None = None  # ⏳ Planned
-    errors: list[str] = Field(default_factory=list)
-    remediation_iterations: int = 0  # ⏳ Planned
-    final_status: Literal["success", "failure", "max_iterations"] | None = None  # ⏳ Planned
+#### FailureType ✅ *Implemented*
+
+**Implementation**:
+```46:54:src/models/result.py
+class FailureType(str, Enum):
+    """Failure type enumeration."""
+
+    SECRET_MISSING = "secret_missing"
+    CONFIG_ERROR = "config_error"
+    SCANNER_ERROR = "scanner_error"
+    AUTH_ERROR = "auth_error"
+    NETWORK_ERROR = "network_error"
+    UNKNOWN = "unknown"
+```
+
+#### FailureAnalysis ✅ *Implemented*
+
+**Implementation**:
+```70:77:src/models/result.py
+class FailureAnalysis(BaseModel):
+    """Failure analysis model."""
+
+    failure_type: FailureType = Field(..., description="Type of failure")
+    error_message: str = Field(..., description="Error message")
+    log_excerpt: str = Field(..., description="Relevant log excerpt")
+    root_cause: str = Field(..., description="Root cause analysis")
+    suggested_fix: str = Field(..., description="Suggested fix")
+```
+
+#### WorkflowFix ✅ *Implemented*
+
+**Implementation**:
+```80:92:src/models/result.py
+class WorkflowFix(BaseModel):
+    """Workflow fix model."""
+
+    type: Literal["add_secret", "fix_config", "fix_scanner", "fix_path", "other"] = Field(
+        ..., description="Type of fix"
+    )
+    description: str = Field(..., description="Fix description")
+    workflow_changes: dict[str, Any] = Field(
+        default_factory=dict, description="Workflow changes"
+    )
+    new_workflow_content: str | None = Field(
+        default=None, description="New workflow content"
+    )
+```
+
+#### RemediationPlan ✅ *Implemented*
+
+**Implementation**:
+```95:101:src/models/result.py
+class RemediationPlan(BaseModel):
+    """Remediation plan model."""
+
+    failure_analysis: FailureAnalysis = Field(..., description="Failure analysis")
+    fixes: list[WorkflowFix] = Field(default_factory=list, description="Fixes to apply")
+    confidence: float = Field(..., ge=0.0, le=1.0, description="Confidence score")
+    explanation: str = Field(..., description="Explanation of remediation plan")
+```
+
+#### RemediationResult ✅ *Implemented*
+
+**Implementation**:
+```104:117:src/models/result.py
+class RemediationResult(BaseModel):
+    """Final remediation result."""
+
+    success: bool = Field(..., description="Whether remediation succeeded")
+    iterations: int = Field(..., description="Number of iterations")
+    final_status: Literal["success", "failure", "max_iterations"] = Field(
+        ..., description="Final status"
+    )
+    failure_history: list[FailureAnalysis] = Field(
+        default_factory=list, description="Failure history"
+    )
+    applied_fixes: list[WorkflowFix] = Field(
+        default_factory=list, description="Applied fixes"
+    )
+```
+
+#### PipelineStatus ✅ *Implemented*
+
+**Implementation**:
+```57:67:src/models/result.py
+class PipelineStatus(BaseModel):
+    """Pipeline status model."""
+
+    status: Literal["success", "failure", "in_progress", "cancelled"] = Field(
+        ..., description="Pipeline status"
+    )
+    run_id: int | None = Field(default=None, description="Workflow run ID")
+    failed_jobs: list[dict[str, Any]] = Field(
+        default_factory=list, description="Failed jobs"
+    )
+    logs: str | None = Field(default=None, description="Job logs")
 ```
 
 #### PreflightResult ✅ *Implemented*
@@ -1280,6 +1502,27 @@ class ExecutorState:
     update_existing: bool = False
     config: "AgentConfig | None" = None
     errors: list[str] = field(default_factory=list)
+```
+
+**RemediationState** ✅:
+```59:76:src/models/repository.py
+@dataclass
+class RemediationState:
+    """State for remediation workflow."""
+
+    pr_url: str | None = None
+    workflow_path: str = ".github/workflows/sonarcloud.yml"
+    iteration_count: int = 0
+    max_iterations: int = 5
+    failure_history: list["FailureAnalysis"] = field(default_factory=list)
+    current_fix: "WorkflowFix | None" = None
+    applied_fixes: list["WorkflowFix"] = field(default_factory=list)
+    repository_context: "RepositoryContext | None" = None
+    strategy: "SonarQubeStrategy | None" = None
+    config: "AgentConfig | None" = None
+    errors: list[str] = field(default_factory=list)
+    run_id: int | None = None
+    branch_name: str | None = None
 ```
 
 **Planned IntegrationState** ⏳:
@@ -1356,6 +1599,37 @@ ValidateWorkflow
       CreatePullRequest ──► End (ExecutionResult)
 ```
 
+**Remediation Graph (Implemented)** ✅:
+```
+Start
+  │
+  ▼
+MonitorPipeline
+  │
+  ├─► (max_iterations reached) ──► End (RemediationResult)
+  │
+  └─► CheckStatus
+      │
+      ├─► (success) ──► End (RemediationResult)
+      │
+      ├─► (in_progress) ──► CheckStatus (wait and retry)
+      │
+      └─► (failure) ──► DetectFailure
+          │
+          ├─► (not SonarQube-related) ──► End (RemediationResult)
+          │
+          └─► AnalyzeFailure
+              │
+              ▼
+              GenerateFix
+              │
+              ▼
+              ApplyFix
+              │
+              ▼
+              MonitorPipeline (loop)
+```
+
 **Full Integration Graph (Planned)** ⏳:
 ```
 Start
@@ -1424,6 +1698,21 @@ async def analyze_multiple_repositories(
     tasks = [analyze_with_semaphore(repo) for repo in repos]
     results = [r for r in await asyncio.gather(*tasks) if r is not None]
     return results
+```
+
+**Remediation Flow** ✅:
+```
+CLI (remediate command)
+  │
+  ├─► Extract PR URL ──► Get Repository Context ──► Get Strategy
+  │
+  └─► Remediation Graph
+      │
+      ├─► MonitorPipeline ──► CheckStatus ──► DetectFailure
+      │
+      ├─► AnalyzeFailure ──► GenerateFix ──► ApplyFix
+      │
+      └─► Loop (up to max_iterations)
 ```
 
 **Future Implementation** ⏳:
@@ -2034,9 +2323,20 @@ async def resumable_integration():
 
 ---
 
-**Document Version**: 1.3  
+**Document Version**: 1.4  
 **Last Updated**: December 2024  
-**Implementation Status**: Milestone 4 Complete - Implementation Execution
+**Implementation Status**: Milestone 5 Complete - Pipeline Remediation
+
+**Key Updates in v1.4**:
+- Added Remediation Agent implementation details
+- Added Remediation Graph workflow documentation
+- Added Remediation Tools documentation (pipeline monitoring, failure detection/analysis, fix generation/application)
+- Added remediation-related data models (FailureType, FailureAnalysis, WorkflowFix, RemediationPlan, RemediationResult, PipelineStatus, RemediationState)
+- Updated GitHub client documentation with workflow monitoring functions
+- Added `remediate` CLI command documentation
+- Updated execution flow diagrams with remediation workflow
+- Updated module structure to reflect remediation components
+- Updated milestone status to Milestone 5
 
 **Key Updates in v1.3**:
 - Added Executor Agent implementation details

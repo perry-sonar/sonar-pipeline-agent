@@ -26,6 +26,9 @@ class AgentConfig(BaseModel):
     max_parallel_workers: int = Field(
         default=4, ge=1, le=10, description="Number of parallel workers"
     )
+    enable_parallel: bool = Field(
+        default=True, description="Enable/disable parallel processing"
+    )
 
     @field_validator("sonar_token", "github_token", "llm_api_key")
     @classmethod
@@ -48,6 +51,7 @@ class AgentConfig(BaseModel):
             llm_api_key=os.getenv("LLM_API_KEY", ""),
             llm_model=os.getenv("LLM_MODEL", "anthropic/claude-3.5-sonnet"),
             max_parallel_workers=int(os.getenv("MAX_PARALLEL_WORKERS", "4")),
+            enable_parallel=os.getenv("ENABLE_PARALLEL", "true").lower() == "true",
         )
 
     def mask_secrets(self) -> dict[str, str]:
