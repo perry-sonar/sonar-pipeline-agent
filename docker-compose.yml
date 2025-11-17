@@ -8,3 +8,11 @@ services:
     volumes:
       - ./tests:/app/tests
     working_dir: /app
+
+  cli:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: discover
+    env_file:
+      - .env

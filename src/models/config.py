@@ -12,6 +12,9 @@ class AgentConfig(BaseModel):
     )
     sonar_organization: str = Field(..., description="SonarQube organization key")
     github_token: str = Field(..., description="GitHub personal access token")
+    github_organization: str | None = Field(
+        default=None, description="Default GitHub organization (optional)"
+    )
     llm_provider: Literal["openrouter", "openai", "anthropic"] = Field(
         default="openrouter", description="LLM provider"
     )
@@ -40,6 +43,7 @@ class AgentConfig(BaseModel):
             sonar_url=os.getenv("SONAR_URL"),
             sonar_organization=os.getenv("SONAR_ORGANIZATION", ""),
             github_token=os.getenv("GITHUB_TOKEN", ""),
+            github_organization=os.getenv("GITHUB_ORGANIZATION"),
             llm_provider=os.getenv("LLM_PROVIDER", "openrouter"),
             llm_api_key=os.getenv("LLM_API_KEY", ""),
             llm_model=os.getenv("LLM_MODEL", "anthropic/claude-3.5-sonnet"),
@@ -53,6 +57,7 @@ class AgentConfig(BaseModel):
             "sonar_url": self.sonar_url or "",
             "sonar_organization": self.sonar_organization,
             "github_token": "***" if self.github_token else "",
+            "github_organization": self.github_organization or "",
             "llm_provider": self.llm_provider,
             "llm_api_key": "***" if self.llm_api_key else "",
             "llm_model": self.llm_model,
