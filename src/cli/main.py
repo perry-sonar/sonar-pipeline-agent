@@ -8,6 +8,7 @@ from .commands.discover import discover
 from .commands.execute import execute
 from .commands.integrate import integrate
 from .commands.preflight import preflight
+from .commands.remediate import remediate
 from .commands.strategy import strategy
 
 
@@ -25,6 +26,7 @@ cli.add_command(discover)
 cli.add_command(analyze)
 cli.add_command(strategy)
 cli.add_command(execute)
+cli.add_command(remediate)
 
 
 if __name__ == "__main__":

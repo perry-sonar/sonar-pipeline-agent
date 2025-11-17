@@ -1,10 +1,10 @@
 # Architecture Document
 ## SonarQube Pipeline Agent
 
-**Version:** 1.2  
+**Version:** 1.3  
 **Date:** December 2024  
 **Status:** Active Development  
-**Current Milestone:** Milestone 3 - Strategy Planning & Expert System
+**Current Milestone:** Milestone 4 - Implementation Execution
 
 ---
 
@@ -43,22 +43,25 @@ The SonarQube Pipeline Agent is a multi-agent orchestration system built using *
 
 ## Implementation Status
 
-### Current Implementation (Milestone 3 - Strategy Planning & Expert System)
+### Current Implementation (Milestone 4 - Implementation Execution)
 
 **Implemented Components:**
-- ✅ **CLI Interface**: Click-based CLI with `config`, `preflight`, `discover`, `analyze`, `strategy`, and `integrate` commands
+- ✅ **CLI Interface**: Click-based CLI with `config`, `preflight`, `discover`, `analyze`, `strategy`, `execute`, and `integrate` commands
 - ✅ **Configuration Management**: `AgentConfig` model with environment variable loading and validation
 - ✅ **API Clients**: HTTP clients for GitHub and SonarQube with retry logic
 - ✅ **Preflight Checks**: Comprehensive validation of connectivity and authentication
-- ✅ **Data Models**: Core Pydantic models (`AgentConfig`, `RepositoryContext`, `RepositoryInfo`, `SonarQubeStrategy`, `ExpertResponse`, `WorkflowStructure`, `PreflightResult`, `IntegrationResult`)
+- ✅ **Data Models**: Core Pydantic models (`AgentConfig`, `RepositoryContext`, `RepositoryInfo`, `SonarQubeStrategy`, `ExpertResponse`, `WorkflowStructure`, `PreflightResult`, `IntegrationResult`, `ExecutionResult`, `ExecutionPreview`)
 - ✅ **Repository Discovery**: GitHub organization/user repository discovery with SonarQube integration filtering
 - ✅ **Scanner Agent**: Full repository analysis agent with comprehensive analysis capabilities
 - ✅ **Scanner Graph**: pydantic-graph based workflow for repository analysis
 - ✅ **Strategist Agent**: LLM-based strategy generation with scanner selection and project key generation
 - ✅ **Expert Agent**: RAG-based knowledge system with documentation search and best practices
 - ✅ **Strategy Graph**: pydantic-graph based workflow for strategy creation
+- ✅ **Executor Agent**: Workflow generation, branch creation, file management, secret management, and PR creation
+- ✅ **Executor Graph**: pydantic-graph based workflow for execution (GenerateWorkflow → ValidateWorkflow → CreateBranch → CreateWorkflowFile → CreateSecret → CreatePullRequest)
 - ✅ **Analysis Tools**: Complete suite of repository analysis tools
 - ✅ **Strategy Tools**: Scanner selection, validation, project key generation, SonarQube project management
+- ✅ **Execution Tools**: Workflow generation, YAML validation, branch management, file management, secret management, PR management, dry-run preview
 - ✅ **Expert Knowledge Tools**: In-memory RAG system with documentation search, best practices, and troubleshooting
 - ✅ **Knowledge Base**: Markdown-based knowledge files for best practices and scanner selection
 - ✅ **Communication Infrastructure**: Agent message passing and conversation tracking
@@ -70,22 +73,24 @@ The SonarQube Pipeline Agent is a multi-agent orchestration system built using *
 src/
 ├── models/              # Pydantic models ✅
 │   ├── config.py        # AgentConfig ✅
-│   ├── repository.py    # RepositoryContext, RepositoryInfo ✅
+│   ├── repository.py    # RepositoryContext, RepositoryInfo, ExecutorState ✅
 │   ├── strategy.py      # SonarQubeStrategy (full), ExpertResponse, WorkflowStructure ✅
-│   └── result.py        # PreflightResult, IntegrationResult ✅
+│   └── result.py        # PreflightResult, IntegrationResult, ExecutionResult, ExecutionPreview ✅
 ├── clients/              # API clients ✅
 │   ├── base.py          # HTTP client utilities with retry ✅
-│   ├── github.py         # GitHub API client (extended) ✅
+│   ├── github.py         # GitHub API client (extended: branches, files, secrets, PRs) ✅
 │   └── sonarqube.py     # SonarQube API client (with project management) ✅
 ├── agents/               # Agent implementations ✅
 │   ├── scanner.py       # Scanner Agent ✅
 │   ├── strategist.py    # Strategist Agent ✅
 │   ├── expert.py        # Expert Agent ✅
+│   ├── executor.py      # Executor Agent ✅
 │   └── communication.py # Agent communication infrastructure ✅
 ├── graphs/               # Graph definitions ✅
 │   ├── scanner_graph.py # Scanner workflow graph ✅
-│   └── strategy_graph.py # Strategy creation graph ✅
-├── tools/                # Analysis and strategy tools ✅
+│   ├── strategy_graph.py # Strategy creation graph ✅
+│   └── executor_graph.py # Executor workflow graph ✅
+├── tools/                # Analysis, strategy, and execution tools ✅
 │   ├── repository_discovery.py    # Repository discovery & filtering ✅
 │   ├── repository_cloning.py      # Git repository cloning ✅
 │   ├── language_detection.py       # Language detection ✅
@@ -99,7 +104,15 @@ src/
 │   ├── scanner_validation.py        # Scanner validation ✅
 │   ├── project_key_generation.py   # Project key generation ✅
 │   ├── sonarqube_project.py        # SonarQube project management ✅
-│   └── expert_knowledge.py         # Expert knowledge RAG system ✅
+│   ├── expert_knowledge.py         # Expert knowledge RAG system ✅
+│   ├── workflow_generator.py       # Workflow generation ✅
+│   ├── workflow_templates.py       # Workflow templates (dotnet, maven, nodejs, cli) ✅
+│   ├── yaml_validation.py          # YAML validation ✅
+│   ├── branch_management.py        # Branch creation and management ✅
+│   ├── file_management.py          # Workflow file creation ✅
+│   ├── secret_management.py        # Secret creation and management ✅
+│   ├── pr_management.py            # PR creation and management ✅
+│   └── dry_run.py                  # Dry-run preview ✅
 ├── knowledge/            # Knowledge base ✅
 │   ├── best_practices.md # Best practices documentation ✅
 │   └── scanner_selection.md # Scanner selection guide ✅
@@ -113,6 +126,7 @@ src/
     │   ├── discover.py   # Discover command ✅
     │   ├── analyze.py    # Analyze command ✅
     │   ├── strategy.py   # Strategy generation command ✅
+    │   ├── execute.py    # Execute command ✅
     │   └── integrate.py  # Integrate command (placeholder) ✅
     └── utils/            # CLI utilities ✅
         ├── analysis.py   # Analysis helpers ✅
@@ -122,11 +136,8 @@ src/
 ### Planned Implementation (Future Milestones)
 
 **Not Yet Implemented:**
-- ⏳ **Executor Agent**: Workflow file generation and PR creation
 - ⏳ **Remediation Agent**: Pipeline monitoring and failure remediation
 - ⏳ **Integration Graph**: Full integration workflow graph (combining Scanner → Strategist → Executor → Remediation)
-- ⏳ **Workflow Generation**: CI/CD workflow file creation (YAML generation)
-- ⏳ **PR Management**: Branch creation, PR opening, secret management
 - ⏳ **Pipeline Monitoring**: CI/CD pipeline status tracking
 - ⏳ **Advanced RAG System**: Upgrade from in-memory to vector store (FAISS/Chroma)
 
@@ -134,7 +145,6 @@ src/
 ```
 src/
 ├── agents/              # Additional agent implementations (planned)
-│   ├── executor.py      # Workflow generation and PR creation
 │   └── remediation.py   # Pipeline monitoring and failure remediation
 └── graphs/              # Additional graph definitions (planned)
     └── integration.py   # Full integration workflow graph
@@ -203,11 +213,12 @@ src/
 ### Component Layers
 
 1. **Presentation Layer**: CLI interface (Click) ✅ *Implemented*
-2. **Orchestration Layer**: Graph-based agent coordination ✅ *Partially Implemented* (Scanner Graph)
-3. **Agent Layer**: Specialized AI agents ✅ *Partially Implemented* (Scanner Agent)
+2. **Orchestration Layer**: Graph-based agent coordination ✅ *Implemented* (Scanner Graph, Strategy Graph, Executor Graph)
+3. **Agent Layer**: Specialized AI agents ✅ *Implemented* (Scanner Agent, Strategist Agent, Expert Agent, Executor Agent)
 4. **Integration Layer**: CI/CD platform APIs, SonarQube APIs ✅ *Implemented*
 5. **Analysis Layer**: Repository analysis tools ✅ *Implemented*
-6. **Data Layer**: State persistence, knowledge base ⏳ *Planned*
+6. **Execution Layer**: Workflow generation, file management, PR creation ✅ *Implemented*
+7. **Data Layer**: State persistence, knowledge base ⏳ *Partially Implemented* (In-memory knowledge base, state persistence planned)
 
 ---
 
@@ -222,10 +233,12 @@ src/
 - Run preflight checks
 - Discover repositories from GitHub organizations/users
 - Analyze repositories (single or multiple)
-- Execute integration workflow (placeholder for future implementation)
+- Generate SonarQube integration strategies
+- Execute integration strategies (create workflows, branches, PRs)
+- Full integration workflow (placeholder for future implementation)
 
 **Implementation**:
-```12:28:src/cli/main.py
+```14:27:src/cli/main.py
 @click.group()
 @click.version_option(version="0.1.0")
 def cli() -> None:
@@ -238,6 +251,8 @@ cli.add_command(preflight)
 cli.add_command(integrate)
 cli.add_command(discover)
 cli.add_command(analyze)
+cli.add_command(strategy)
+cli.add_command(execute)
 ```
 
 **Commands**:
@@ -246,7 +261,8 @@ cli.add_command(analyze)
 - `discover`: Discover repositories from GitHub organization/user ✅
 - `analyze`: Analyze single repository or all repositories in an organization ✅
 - `strategy`: Generate SonarQube integration strategy for a repository ✅
-- `integrate`: Integration workflow (placeholder) ✅
+- `execute`: Execute integration strategy (create workflow, branch, PR) ✅
+- `integrate`: Integration workflow (placeholder for full integration graph) ✅
 
 ### 2. Configuration Management ✅ *Implemented*
 
@@ -462,6 +478,20 @@ async def filter_existing_integrations(
 - `project_key_generation.py`: Generate SonarQube project keys ✅
 - `sonarqube_project.py`: Create and manage SonarQube projects ✅
 - `expert_knowledge.py`: RAG system for expert guidance (documentation search, best practices, troubleshooting) ✅
+
+### 6b. Execution Tools ✅ *Implemented*
+
+**Purpose**: Tools for executing integration strategies (workflow generation, file management, PR creation).
+
+**Available Tools**:
+- `workflow_generator.py`: Generate GitHub Actions workflow YAML based on strategy ✅
+- `workflow_templates.py`: Workflow templates for dotnet, maven, nodejs, and CLI scanners ✅
+- `yaml_validation.py`: Validate workflow YAML syntax and structure ✅
+- `branch_management.py`: Generate branch names and create branches ✅
+- `file_management.py`: Create workflow files in repositories ✅
+- `secret_management.py`: Create and manage GitHub secrets ✅
+- `pr_management.py`: Generate PR titles/descriptions and create/update pull requests ✅
+- `dry_run.py`: Preview execution without creating files or PRs ✅
 
 **Tool Integration**:
 ```1:41:src/tools/__init__.py
@@ -725,7 +755,7 @@ def create_strategy_graph() -> Graph[StrategistState]:
     )
 ```
 
-### 10. Executor Agent (Agent 3) ⏳ *Planned*
+### 10. Executor Agent (Agent 3) ✅ *Implemented*
 
 **Purpose**: Execute integration strategy by creating files, managing secrets, and opening PRs.
 
@@ -737,27 +767,180 @@ def create_strategy_graph() -> Graph[StrategistState]:
 - Create SONAR_TOKEN secret
 - Open pull request
 - Handle existing PRs
+- Support dry-run mode for preview
 
-**Implementation Pattern**:
-```python
+**Implementation**:
+```55:151:src/agents/executor.py
+async def execute_strategy(
+    strategy: SonarQubeStrategy,
+    context: RepositoryContext,
+    config: AgentConfig,
+    dry_run: bool = False,
+    branch_name: str | None = None,
+    update_existing: bool = False,
+) -> ExecutionResult:
+    """Execute integration strategy."""
+    if dry_run:
+        from ..tools.dry_run import preview_execution
+
+        preview = preview_execution(strategy, context)
+        return ExecutionResult(
+            success=True,
+            branch_name=preview.branch_name,
+            workflow_path=".github/workflows/sonarcloud.yml",
+            errors=[],
+        )
+
+    errors: list[str] = []
+    pr_url: str | None = None
+    final_branch_name: str | None = None
+
+    try:
+        workflow_content = generate_workflow(strategy, context)
+
+        is_valid, validation_error = validate_workflow_yaml(workflow_content)
+        if not is_valid:
+            errors.append(f"Invalid workflow YAML: {validation_error}")
+            return ExecutionResult(success=False, errors=errors)
+
+        final_branch_name = branch_name or generate_branch_name(context.name)
+
+        branch_created = await ensure_branch_exists(
+            config.github_token,
+            context.full_name,
+            final_branch_name,
+        )
+        if not branch_created:
+            errors.append("Failed to create branch")
+            return ExecutionResult(success=False, errors=errors, branch_name=final_branch_name)
+
+        file_created = await create_workflow_file(
+            config.github_token,
+            context.full_name,
+            workflow_content,
+            final_branch_name,
+        )
+        if not file_created:
+            errors.append("Failed to create workflow file")
+            return ExecutionResult(
+                success=False,
+                errors=errors,
+                branch_name=final_branch_name,
+                workflow_path=".github/workflows/sonarcloud.yml",
+            )
+
+        secret_created = await ensure_secret_exists(
+            config.github_token,
+            context.full_name,
+            "SONAR_TOKEN",
+            config.sonar_token,
+        )
+        if not secret_created:
+            errors.append("Failed to create SONAR_TOKEN secret")
+
+        pr_title = generate_pr_title(context, strategy)
+        pr_description = generate_pr_description(context, strategy)
+
+        pr_url = await create_or_update_pr(
+            config.github_token,
+            context.full_name,
+            final_branch_name,
+            pr_title,
+            pr_description,
+            update_existing,
+        )
+        if not pr_url:
+            errors.append("Failed to create pull request")
+
+        return ExecutionResult(
+            success=len(errors) == 0,
+            pr_url=pr_url,
+            branch_name=final_branch_name,
+            workflow_path=".github/workflows/sonarcloud.yml",
+            errors=errors,
+        )
+    except Exception as e:
+        errors.append(f"Execution failed: {e}")
+        return ExecutionResult(
+            success=False,
+            errors=errors,
+            branch_name=final_branch_name,
+            workflow_path=".github/workflows/sonarcloud.yml",
+        )
+```
+
+**Agent Configuration**:
+```17:52:src/agents/executor.py
+def create_executor_agent(config: AgentConfig) -> Agent[str, ExecutionResult]:
+    """Create Executor Agent instance."""
+    model_str = _format_model_string(config)
+    system_prompt = """You are an Executor Agent responsible for implementing SonarQube integrations.
+
+Your role is to:
+1. Generate valid GitHub Actions workflow YAML files
+2. Create branches with appropriate names
+3. Create workflow files in the correct location (.github/workflows/sonarcloud.yml)
+4. Ensure secrets are created (SONAR_TOKEN)
+5. Create or update pull requests with professional titles and descriptions
+6. Handle errors gracefully and provide clear error messages
+
+Workflow Requirements:
+- Use ubuntu-latest runner
+- Use forward slashes (/) for all paths
+- Create exactly ONE workflow file: .github/workflows/sonarcloud.yml
+- Include proper caching, quality gates, and coverage reporting
+- Validate YAML before creating files
+
+Always validate workflow YAML before execution."""
+
+    return Agent(
+        model_str,
+        output_type=ExecutionResult,
+        deps_type=AgentConfig,
+        system_prompt=system_prompt,
+        tools=[
+            generate_workflow_tool,
+            validate_workflow_tool,
+            create_branch_tool,
+            create_workflow_file_tool,
+            create_secret_tool,
+            create_pr_tool,
+        ],
+    )
+```
+
+**Graph Implementation**:
+```228:241:src/graphs/executor_graph.py
+def create_executor_graph() -> Graph[ExecutorState]:
+    """Create executor graph for workflow generation and PR creation."""
+    return Graph(
+        nodes=(
+            GenerateWorkflow,
+            ValidateWorkflow,
+            CreateBranch,
+            CreateWorkflowFile,
+            CreateSecret,
+            CreatePullRequest,
+        ),
+        state_type=ExecutorState,
+    )
+```
+
+**State Management**:
+```44:57:src/models/repository.py
 @dataclass
-class ExecuteStrategy(BaseNode[ExecutorState]):
-    async def run(self, ctx: GraphRunContext[ExecutorState]) -> MonitorPipeline | End:
-        # Generate workflow YAML
-        workflow_content = generate_workflow(ctx.state.strategy)
-        
-        # Create branch and commit
-        branch_name = await create_branch(ctx.state.repository)
-        await commit_workflow(ctx.state.repository, workflow_content, branch_name)
-        
-        # Create secret
-        await create_secret(ctx.state.repository, 'SONAR_TOKEN')
-        
-        # Open PR
-        pr_url = await open_pull_request(ctx.state.repository, branch_name)
-        ctx.state.pr_url = pr_url
-        
-        return MonitorPipeline()
+class ExecutorState:
+    """State for executor workflow."""
+
+    strategy: "SonarQubeStrategy | None" = None
+    repository_context: "RepositoryContext | None" = None
+    workflow_content: str | None = None
+    branch_name: str | None = None
+    pr_url: str | None = None
+    dry_run: bool = False
+    update_existing: bool = False
+    config: "AgentConfig | None" = None
+    errors: list[str] = field(default_factory=list)
 ```
 
 ### 11. Remediation Agent (Agent 4) ⏳ *Planned*
@@ -1005,6 +1188,36 @@ class IntegrationResult(BaseModel):
     pr_url: str | None = Field(default=None, description="Pull request URL if created")
 ```
 
+#### ExecutionResult ✅ *Implemented*
+
+**Current Implementation**:
+```23:31:src/models/result.py
+class ExecutionResult(BaseModel):
+    """Result of execution attempt."""
+
+    success: bool = Field(..., description="Whether execution succeeded")
+    pr_url: str | None = Field(default=None, description="Pull request URL if created")
+    branch_name: str | None = Field(default=None, description="Branch name if created")
+    workflow_path: str | None = Field(default=None, description="Workflow file path")
+    errors: list[str] = Field(default_factory=list, description="List of errors")
+```
+
+#### ExecutionPreview ✅ *Implemented*
+
+**Current Implementation**:
+```33:43:src/models/result.py
+class ExecutionPreview(BaseModel):
+    """Preview of execution without creating files."""
+
+    workflow_content: str = Field(..., description="Generated workflow content")
+    branch_name: str = Field(..., description="Proposed branch name")
+    pr_title: str = Field(..., description="Proposed PR title")
+    pr_description: str = Field(..., description="Proposed PR description")
+    secrets_to_create: list[str] = Field(
+        default_factory=list, description="Secrets that would be created"
+    )
+```
+
 **Planned Expansion** (Future Milestones):
 ```python
 class IntegrationResult(BaseModel):
@@ -1035,6 +1248,41 @@ class PreflightResult(BaseModel):
 
 State models use dataclasses for graph state management:
 
+**ScannerState** ✅:
+```15:25:src/graphs/scanner_graph.py
+@dataclass
+class ScannerState:
+    """State for scanner workflow."""
+
+    repository_info: RepositoryInfo | None = None
+    cloned_path: Path | None = None
+    repository_context: RepositoryContext | None = None
+    temp_dir: Path | None = None
+    config: AgentConfig | None = None
+    errors: list[str] = field(default_factory=list)
+```
+
+**StrategistState** ✅:
+Defined in `src/graphs/strategy_graph.py` with fields for context, strategy, and expert consultations.
+
+**ExecutorState** ✅:
+```44:57:src/models/repository.py
+@dataclass
+class ExecutorState:
+    """State for executor workflow."""
+
+    strategy: "SonarQubeStrategy | None" = None
+    repository_context: "RepositoryContext | None" = None
+    workflow_content: str | None = None
+    branch_name: str | None = None
+    pr_url: str | None = None
+    dry_run: bool = False
+    update_existing: bool = False
+    config: "AgentConfig | None" = None
+    errors: list[str] = field(default_factory=list)
+```
+
+**Planned IntegrationState** ⏳:
 ```python
 @dataclass
 class IntegrationState:
@@ -1082,6 +1330,30 @@ CreateStrategy
   ├─► (confidence < threshold) ──► ConsultExpert ──► EnsureProject ──► End
   │
   └─► (confidence >= threshold) ──► EnsureProject ──► End (SonarQubeStrategy)
+```
+
+**Executor Graph (Implemented)** ✅:
+```
+Start
+  │
+  ▼
+GenerateWorkflow
+  │
+  ▼
+ValidateWorkflow
+  │
+  ├─► (dry_run) ──► End (ExecutionResult)
+  │
+  └─► CreateBranch
+      │
+      ▼
+      CreateWorkflowFile
+      │
+      ▼
+      CreateSecret
+      │
+      ▼
+      CreatePullRequest ──► End (ExecutionResult)
 ```
 
 **Full Integration Graph (Planned)** ⏳:
@@ -1762,7 +2034,16 @@ async def resumable_integration():
 
 ---
 
-**Document Version**: 1.2  
+**Document Version**: 1.3  
 **Last Updated**: December 2024  
-**Implementation Status**: Milestone 3 Complete - Strategy Planning & Expert System
+**Implementation Status**: Milestone 4 Complete - Implementation Execution
+
+**Key Updates in v1.3**:
+- Added Executor Agent implementation details
+- Added Executor Graph workflow documentation
+- Added Execution Tools documentation (workflow generation, branch/PR management, etc.)
+- Updated module structure to reflect all implemented components
+- Added ExecutionResult and ExecutionPreview data models
+- Updated execution flow diagrams
+- Updated CLI commands documentation
 

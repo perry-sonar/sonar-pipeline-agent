@@ -403,3 +403,184 @@ async def update_pull_request(
         return False
     finally:
         await client.aclose()
+
+
+async def get_workflow_runs(
+    token: str,
+    repo: str,
+    branch: str | None = None,
+    per_page: int = 10,
+) -> list[dict[str, Any]]:
+    """Get workflow runs for a repository."""
+    client = create_http_client("https://api.github.com", token)
+    try:
+        params: dict[str, Any] = {"per_page": per_page}
+        if branch:
+            params["branch"] = branch
+        response = await make_request(
+            client,
+            "GET",
+            f"/repos/{repo}/actions/runs",
+            params=params,
+        )
+        if response.status_code == 200:
+            data = response.json()
+            return data.get("workflow_runs", [])
+        return []
+    except Exception:
+        return []
+    finally:
+        await client.aclose()
+
+
+async def get_workflow_run(
+    token: str,
+    repo: str,
+    run_id: int,
+) -> dict[str, Any] | None:
+    """Get specific workflow run."""
+    client = create_http_client("https://api.github.com", token)
+    try:
+        response = await make_request(
+            client,
+            "GET",
+            f"/repos/{repo}/actions/runs/{run_id}",
+        )
+        if response.status_code == 200:
+            return response.json()
+        return None
+    except Exception:
+        return None
+    finally:
+        await client.aclose()
+
+
+async def get_job_logs(
+    token: str,
+    repo: str,
+    job_id: int,
+) -> str | None:
+    """Get logs for a specific job."""
+    client = create_http_client("https://api.github.com", token)
+    try:
+        response = await make_request(
+            client,
+            "GET",
+            f"/repos/{repo}/actions/jobs/{job_id}/logs",
+        )
+        if response.status_code == 200:
+            return response.text
+        return None
+    except Exception:
+        return None
+    finally:
+        await client.aclose()
+
+
+async def get_workflow_jobs(
+    token: str,
+    repo: str,
+    run_id: int,
+) -> list[dict[str, Any]]:
+    """Get jobs for a workflow run."""
+    client = create_http_client("https://api.github.com", token)
+    try:
+        response = await make_request(
+            client,
+            "GET",
+            f"/repos/{repo}/actions/runs/{run_id}/jobs",
+        )
+        if response.status_code == 200:
+            data = response.json()
+            return data.get("jobs", [])
+        return []
+    except Exception:
+        return []
+    finally:
+        await client.aclose()
+
+
+async def wait_for_workflow_completion(
+    token: str,
+    repo: str,
+    run_id: int,
+    timeout: int = 600,
+    check_interval: int = 10,
+) -> str:
+    """Wait for workflow completion with timeout."""
+    import asyncio
+    elapsed = 0
+
+    while elapsed < timeout:
+        run = await get_workflow_run(token, repo, run_id)
+        if not run:
+            return "unknown"
+
+        status = run.get("status", "unknown")
+        conclusion = run.get("conclusion")
+
+        if status == "completed":
+            return conclusion or "unknown"
+
+        await asyncio.sleep(check_interval)
+        elapsed += check_interval
+
+    return "timeout"
+
+
+async def get_file_sha(
+    token: str,
+    repo: str,
+    path: str,
+    branch: str,
+) -> str | None:
+    """Get file SHA for updating file."""
+    client = create_http_client("https://api.github.com", token)
+    try:
+        response = await make_request(
+            client,
+            "GET",
+            f"/repos/{repo}/contents/{path}",
+            params={"ref": branch},
+        )
+        if response.status_code == 200:
+            return response.json().get("sha")
+        return None
+    except Exception:
+        return None
+    finally:
+        await client.aclose()
+
+
+async def update_file(
+    token: str,
+    repo: str,
+    path: str,
+    content: str,
+    branch: str,
+    message: str,
+    sha: str,
+) -> bool:
+    """Update file in repository."""
+    client = create_http_client("https://api.github.com", token)
+    try:
+        import base64
+
+        encoded_content = base64.b64encode(content.encode("utf-8")).decode("utf-8")
+
+        response = await make_request(
+            client,
+            "PUT",
+            f"/repos/{repo}/contents/{path}",
+            json={
+                "message": message,
+                "content": encoded_content,
+                "branch": branch,
+                "sha": sha,
+            },
+        )
+        return response.status_code in (200, 201)
+    except Exception:
+        return False
+    finally:
+        await client.aclose()

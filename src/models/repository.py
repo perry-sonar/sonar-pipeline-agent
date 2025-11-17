@@ -55,3 +55,22 @@ class ExecutorState:
     config: "AgentConfig | None" = None
     errors: list[str] = field(default_factory=list)
 
+
+@dataclass
+class RemediationState:
+    """State for remediation workflow."""
+
+    pr_url: str | None = None
+    workflow_path: str = ".github/workflows/sonarcloud.yml"
+    iteration_count: int = 0
+    max_iterations: int = 5
+    failure_history: list["FailureAnalysis"] = field(default_factory=list)
+    current_fix: "WorkflowFix | None" = None
+    applied_fixes: list["WorkflowFix"] = field(default_factory=list)
+    repository_context: "RepositoryContext | None" = None
+    strategy: "SonarQubeStrategy | None" = None
+    config: "AgentConfig | None" = None
+    errors: list[str] = field(default_factory=list)
+    run_id: int | None = None
+    branch_name: str | None = None
+
