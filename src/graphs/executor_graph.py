@@ -27,9 +27,13 @@ class GenerateWorkflow(BaseNode[ExecutorState]):
             return End(None)
 
         try:
+            use_templates = (
+                ctx.state.config.use_templates if ctx.state.config else True
+            )
             workflow_content = generate_workflow(
                 ctx.state.strategy,
                 ctx.state.repository_context,
+                use_templates=use_templates,
             )
             ctx.state.workflow_content = workflow_content
             return ValidateWorkflow()
@@ -204,15 +208,32 @@ class CreatePullRequest(BaseNode[ExecutorState]):
             if not pr_url:
                 ctx.state.errors.append("Failed to create pull request")
 
-            return End(
-                ExecutionResult(
-                    success=len(ctx.state.errors) == 0,
-                    pr_url=pr_url,
-                    branch_name=ctx.state.branch_name,
-                    workflow_path=".github/workflows/sonarcloud.yml",
-                    errors=ctx.state.errors,
-                )
+            result = ExecutionResult(
+                success=len(ctx.state.errors) == 0,
+                pr_url=pr_url,
+                branch_name=ctx.state.branch_name,
+                workflow_path=".github/workflows/sonarcloud.yml",
+                errors=ctx.state.errors,
             )
+
+            if ctx.state.config and ctx.state.config.enable_learning and result.success:
+                from ..orchestrator.learning_orchestrator import LearningOrchestrator
+
+                learning = LearningOrchestrator()
+                learning.capture_successful_integration(
+                    result,
+                    ctx.state.repository_context,
+                    ctx.state.strategy,
+                    ctx.state.workflow_content or "",
+                )
+                learning.update_knowledge_base(
+                    result,
+                    ctx.state.repository_context,
+                    ctx.state.strategy,
+                    ctx.state.workflow_content,
+                )
+
+            return End(result)
         except Exception as e:
             ctx.state.errors.append(f"PR creation failed: {e}")
             return End(

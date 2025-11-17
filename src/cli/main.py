@@ -10,6 +10,9 @@ from .commands.integrate import integrate
 from .commands.preflight import preflight
 from .commands.remediate import remediate
 from .commands.strategy import strategy
+from .commands.templates import templates
+from .commands.insights import insights
+from .commands.statistics import statistics
 
 
 @click.group()
@@ -27,6 +30,9 @@ cli.add_command(analyze)
 cli.add_command(strategy)
 cli.add_command(execute)
 cli.add_command(remediate)
+cli.add_command(templates)
+cli.add_command(insights)
+cli.add_command(statistics)
 
 
 if __name__ == "__main__":

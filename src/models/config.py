@@ -29,6 +29,12 @@ class AgentConfig(BaseModel):
     enable_parallel: bool = Field(
         default=True, description="Enable/disable parallel processing"
     )
+    use_templates: bool = Field(
+        default=True, description="Enable template reuse"
+    )
+    enable_learning: bool = Field(
+        default=True, description="Enable learning system"
+    )
 
     @field_validator("sonar_token", "github_token", "llm_api_key")
     @classmethod
@@ -52,6 +58,8 @@ class AgentConfig(BaseModel):
             llm_model=os.getenv("LLM_MODEL", "anthropic/claude-3.5-sonnet"),
             max_parallel_workers=int(os.getenv("MAX_PARALLEL_WORKERS", "4")),
             enable_parallel=os.getenv("ENABLE_PARALLEL", "true").lower() == "true",
+            use_templates=os.getenv("USE_TEMPLATES", "true").lower() == "true",
+            enable_learning=os.getenv("ENABLE_LEARNING", "true").lower() == "true",
         )
 
     def mask_secrets(self) -> dict[str, str]:
@@ -66,5 +74,7 @@ class AgentConfig(BaseModel):
             "llm_api_key": "***" if self.llm_api_key else "",
             "llm_model": self.llm_model,
             "max_parallel_workers": self.max_parallel_workers,
+            "use_templates": self.use_templates,
+            "enable_learning": self.enable_learning,
         }
 
